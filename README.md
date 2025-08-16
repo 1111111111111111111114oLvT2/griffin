@@ -1,12 +1,3 @@
-<div align="center">
-  <h1>Griffin</h1>
-
-  [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-  [![Rust](https://img.shields.io/badge/Rust-1.70%2B-orange.svg)](https://www.rust-lang.org/)
-  [![Privacy](https://img.shields.io/badge/Privacy-Tor%2C%20Mullvad%20Proxy-success)](https://mullvad.net)
-  [![Blockchain](https://img.shields.io/badge/Blockchain-Multi--Chain-informational)](https://okx.com/web3)
-</div>
-
 ## Overview
 
 Griffin is a sophisticated trading system designed to enable anonymous, cross-chain trading through a secure, proxy-routed architecture. The system combines:
