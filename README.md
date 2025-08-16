@@ -1,12 +1,10 @@
 <div align="center">
-  <h1>Griffin - anonymous multi-chain trading system</h1>
+  <h1>Griffin</h1>
 
   [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
   [![Rust](https://img.shields.io/badge/Rust-1.70%2B-orange.svg)](https://www.rust-lang.org/)
   [![Privacy](https://img.shields.io/badge/Privacy-Tor%2C%20Mullvad%20Proxy-success)](https://mullvad.net)
   [![Blockchain](https://img.shields.io/badge/Blockchain-Multi--Chain-informational)](https://okx.com/web3)
-
-  A privacy-preserving swing trading system that autonomously bridges volatile assets to USDT(Sol) through decentralized infrastructure.
 </div>
 
 ## Overview
