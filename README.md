@@ -22,10 +22,7 @@ Griffin is a sophisticated trading system designed to enable anonymous, cross-ch
   <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Typescript_logo_2020.svg/1200px-Typescript_logo_2020.svg.png" height="80" alt="TypeScript">
   <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Python-logo-notext.svg/1869px-Python-logo-notext.svg.png" height="80" alt="Python">
   <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Tor-logo-2011-flat.svg/1200px-Tor-logo-2011-flat.svg.png" height="80" alt="Tor">
-  <img src="https://mullvad.net/media/uploads/2019/05/14/mullvad-vpn-logo.png" height="80" alt="Mullvad">
-  <img src="https://cryptologos.cc/logos/solana-sol-logo.png" height="80" alt="Solana">
-  <img src="https://cryptologos.cc/logos/sui-sui-logo.png" height="80" alt="SUI">
-  <img src="https://cryptologos.cc/logos/polkadot-new-dot-logo.png" height="80" alt="Polkadot">
+  <img src="https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fmullvad.net%2Fpress%2FMullvadVPN_logo_Round_RGB_Color_positive.png&f=1&nofb=1&ipt=8eec67127fd9830111ff608bb3d923db7699dd468da174f3844eebb3f5e29b78" height="100" alt="Mullvad">
 </p>
 
 ## Core Trading Pairs
