@@ -1,0 +1,37 @@
+{
+  "name": "harpie",
+  "version": "1.0.0",
+  "main": "jest.config.js",
+  "scripts": {
+    "start": "ts-node --ignore=node_modules ./src/main.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@okxweb3/coin-solana": "^1.1.0",
+    "@solana/spl-token": "^0.4.13",
+    "@solana/web3.js": "^1.98.4",
+    "body-parser": "^2.2.0",
+    "bs58": "^6.0.0",
+    "chalk": "^5.6.0",
+    "compression": "^1.8.1",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.1",
+    "helmet": "^8.1.0",
+    "http": "^0.0.1-security",
+    "joi": "^18.0.0",
+    "ts-node": "^10.9.2"
+  },
+  "devDependencies": {
+    "@types/body-parser": "^1.19.6",
+    "@types/compression": "^1.8.1",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
+    "eslint": "^9.33.0",
+    "prettier": "^3.6.2"
+  }
+}
