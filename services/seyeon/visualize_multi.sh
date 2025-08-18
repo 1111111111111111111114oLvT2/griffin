@@ -24,7 +24,7 @@ CRYPTOS=(
     "BTC"  # Bitcoin
     "ETH"  # Ethereum
     "SOL"  # Solana
-    "AVAX" # Avalanche
+    "SUI" # SUI
     "BNB"  # Binance Coin
 )
 
