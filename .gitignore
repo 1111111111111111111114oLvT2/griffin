@@ -27,3 +27,6 @@ target
 
 .env
 Cargo.lock
+
+.vscode 
+node_modules
