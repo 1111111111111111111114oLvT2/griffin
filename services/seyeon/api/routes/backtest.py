@@ -63,16 +63,18 @@ def run_backtest_endpoint(config: BacktestRequest) -> Dict[str, Any]:
 
         logger.info(f"Will fetch {days_to_fetch} days of data for {config.symbol}")
 
-        # Use the trading service to run the backtest
+        # Use the trading service to run the backtest with default values for removed parameters
+        from ..services.trading import settings as trading_settings
+
         results = run_backtest(
             crypto_client=crypto_client,
             symbol=config.symbol,
             currency=config.currency,
             days=days_to_fetch,
             initial_capital=config.initial_capital,
-            ma_window=config.ma_window,
-            buy_threshold=config.buy_threshold,
-            sell_threshold=config.sell_threshold,
+            ma_window=trading_settings.DEFAULT_MA_WINDOW,
+            buy_threshold=trading_settings.DEFAULT_BUY_THRESHOLD,
+            sell_threshold=trading_settings.DEFAULT_SELL_THRESHOLD,
             backtest_period=config.backtest_period,
             start_date=config.start_date,
             end_date=config.end_date
@@ -103,7 +105,12 @@ def run_backtest_endpoint(config: BacktestRequest) -> Dict[str, Any]:
             "profit": results['final_value'] - config.initial_capital,
             "return_percent": results['return_percent'],
             "trade_count": trade_count,
-            "date_range": f"{config.start_date or results['date_range']['start']} to {config.end_date or results['date_range']['end']}"
+            "date_range": f"{config.start_date or results['date_range']['start']} to {config.end_date or results['date_range']['end']}",
+            "strategy_params": {
+                "ma_window": trading_settings.DEFAULT_MA_WINDOW,
+                "buy_threshold": trading_settings.DEFAULT_BUY_THRESHOLD,
+                "sell_threshold": trading_settings.DEFAULT_SELL_THRESHOLD
+            }
         }
 
         logger.info(f"Backtest completed for {config.symbol}. Final value: {results['final_value']}, Return: {results['return_percent']}%, Trades: {trade_count}")
@@ -131,44 +138,18 @@ def run_backtest_endpoint(config: BacktestRequest) -> Dict[str, Any]:
 
         # Get available date range to help user
         try:
-            # Try using a longer historical period to better represent available data
-            available_data = crypto_client.fetch_historical_timespan(
-                crypto_symbol=config.symbol,
-                start_date=(pd.Timestamp.now() - pd.Timedelta(days=3650)).strftime('%Y-%m-%d'),  # Look back up to 10 years
-                end_date=pd.Timestamp.now().strftime('%Y-%m-%d'),
-                currency=config.currency
-            )
+            # Simplify error handling - just provide a general guidance
+            error_detail += f" Please check that the symbol {config.symbol} exists and has data for your requested date range."
 
-            # Fall back to regular method if timespan fetch fails
-            if available_data is None:
-                available_data = crypto_client.get_crypto_data(
-                    crypto_symbol=config.symbol,
-                    days=2000,  # Try to get maximum data
-                    currency=config.currency
-                )
+            # Add helpful message for date ranges
+            if config.start_date and config.end_date:
+                error_detail += f" You requested data from {config.start_date} to {config.end_date}."
 
-            if available_data is not None and not available_data.empty:
-                available_data['datetime'] = pd.to_datetime(available_data['datetime'])
-                min_date = available_data['datetime'].min().strftime("%Y-%m-%d")
-                max_date = available_data['datetime'].max().strftime("%Y-%m-%d")
-
-                error_detail += f" Available data range: {min_date} to {max_date}."
-
-                # Add a helpful suggestion if the requested date is outside the available range
-                if config.start_date and config.end_date:
-                    requested_start = pd.to_datetime(config.start_date)
-                    requested_end = pd.to_datetime(config.end_date)
-                    available_start = available_data['datetime'].min()
-                    available_end = available_data['datetime'].max()
-
-                    if requested_start < available_start:
-                        error_detail += f" Your start date {config.start_date} is before our earliest available data."
-
-                    if requested_end > available_end:
-                        error_detail += f" Your end date {config.end_date} is after our latest available data."
-
-                    # Suggest a valid date range
-                    error_detail += f" Try using a date range within the available data period."
+                # Suggest a more conservative date range - using datetime to avoid pd.Timestamp NaT issues
+                from datetime import datetime, timedelta
+                current_date = datetime.now().strftime('%Y-%m-%d')
+                one_year_ago = (datetime.now() - timedelta(days=365)).strftime('%Y-%m-%d')
+                error_detail += f" Try using a more recent date range like {one_year_ago} to {current_date}."
         except Exception:
             pass  # Ignore errors in fetching available dates
 

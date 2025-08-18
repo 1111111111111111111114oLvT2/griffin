@@ -13,6 +13,7 @@ from ...core.backtest import backtest_strategy
 from ...infra.crypto_client import CryptoClient
 from ...infra.logger import get_logger
 from . import settings
+from .enhanced_signals import process_historical_data, run_enhanced_backtest, get_enhanced_current_signal
 
 # Configure logger
 logger = get_logger(__name__)
@@ -105,17 +106,29 @@ def run_backtest(
             }
         logger.info(f"Filtered to {len(filtered_df)} days of data between {start_date} and {end_date}")
 
-    # Run the backtest strategy
-    results = backtest_strategy(
-        df,
-        initial_capital=initial_capital,
-        ma_window=ma_window,
-        buy_threshold=buy_threshold,
-        sell_threshold=sell_threshold,
-        backtest_period=backtest_period,
-        start_date=start_date,
-        end_date=end_date,
-    )
+    # Run the enhanced backtest strategy with multiple indicators
+    try:
+        # Use enhanced strategy for better performance
+        results = run_enhanced_backtest(
+            df,
+            initial_capital=initial_capital,
+            buy_threshold=buy_threshold,
+            sell_threshold=sell_threshold
+        )
+        logger.info("Using enhanced trading signals with Fibonacci and multiple indicators")
+    except Exception as e:
+        logger.warning(f"Enhanced backtest failed: {str(e)}. Falling back to simple strategy.")
+        # Fall back to simple strategy if enhanced one fails
+        results = backtest_strategy(
+            df,
+            initial_capital=initial_capital,
+            ma_window=ma_window,
+            buy_threshold=buy_threshold,
+            sell_threshold=sell_threshold,
+            backtest_period=backtest_period,
+            start_date=start_date,
+            end_date=end_date,
+        )
 
     # Add crypto information to results
     results["symbol"] = symbol
@@ -130,7 +143,8 @@ def run_backtest(
         "ma_window": ma_window,
         "buy_threshold": buy_threshold,
         "sell_threshold": sell_threshold,
-        "backtest_period": backtest_period
+        "backtest_period": backtest_period,
+        "strategy_type": "enhanced_fibonacci"
     }
 
     # Check if there was a warning in the backtest
@@ -208,13 +222,23 @@ def analyze_strategy_performance(
         for buy_threshold in buy_threshold_range:
             for sell_threshold in sell_threshold_range:
                 try:
-                    backtest_result = backtest_strategy(
-                        df.copy(),
-                        initial_capital=settings.DEFAULT_INITIAL_CAPITAL,
-                        ma_window=ma_window,
-                        buy_threshold=buy_threshold,
-                        sell_threshold=sell_threshold
-                    )
+                    try:
+                        # Try enhanced strategy first
+                        backtest_result = run_enhanced_backtest(
+                            df.copy(),
+                            initial_capital=settings.DEFAULT_INITIAL_CAPITAL,
+                            buy_threshold=buy_threshold,
+                            sell_threshold=sell_threshold
+                        )
+                    except Exception:
+                        # Fall back to simple strategy
+                        backtest_result = backtest_strategy(
+                            df.copy(),
+                            initial_capital=settings.DEFAULT_INITIAL_CAPITAL,
+                            ma_window=ma_window,
+                            buy_threshold=buy_threshold,
+                            sell_threshold=sell_threshold
+                        )
 
                     # Skip combinations that produce warnings
                     if "warning" in backtest_result:

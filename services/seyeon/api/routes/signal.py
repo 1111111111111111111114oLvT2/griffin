@@ -3,6 +3,7 @@ from typing import Optional, Dict, Any, List
 import pandas as pd
 from datetime import datetime
 from ..services.trading.signal_service import get_current_signal, get_signal_with_market_data
+from ..services.trading.enhanced_signals import get_enhanced_current_signal
 from ..infra import settings
 from ..services.trading import settings as trading_settings
 from ..infra.crypto_client import CryptoClient
@@ -25,6 +26,7 @@ def get_signal(
     ma_window: int = Query(trading_settings.DEFAULT_MA_WINDOW, description="Moving average window size", include_in_schema=False),
     buy_threshold: float = Query(trading_settings.DEFAULT_BUY_THRESHOLD, description="Buy threshold as percentage of MA", include_in_schema=False),
     sell_threshold: float = Query(trading_settings.DEFAULT_SELL_THRESHOLD, description="Sell threshold as percentage of buy price", include_in_schema=False),
+    enhanced: bool = Query(True, description="Use enhanced signals with Fibonacci and multiple indicators"),
 ):
     """
     Get a trading signal based on current market data.
@@ -49,7 +51,8 @@ def get_signal(
         ma_window=ma_window,
         buy_threshold=buy_threshold,
         sell_threshold=sell_threshold,
-        buy_price=buy_price
+        buy_price=buy_price,
+        use_enhanced=enhanced
     )
 
     if "error" in result:
@@ -99,7 +102,8 @@ def get_current_price(
 
 @router.get("/")
 def get_default_signal(
-    params: CryptoParams = Depends()
+    params: CryptoParams = Depends(),
+    enhanced: bool = Query(True, description="Use enhanced signals with Fibonacci and multiple indicators")
 ):
     """
     Get a trading signal using default strategy parameters and current market data.
@@ -118,7 +122,8 @@ def get_default_signal(
         days=params.days,
         ma_window=trading_settings.DEFAULT_MA_WINDOW,
         buy_threshold=trading_settings.DEFAULT_BUY_THRESHOLD,
-        sell_threshold=trading_settings.DEFAULT_SELL_THRESHOLD
+        sell_threshold=trading_settings.DEFAULT_SELL_THRESHOLD,
+        use_enhanced=enhanced
     )
 
     if "error" in result:

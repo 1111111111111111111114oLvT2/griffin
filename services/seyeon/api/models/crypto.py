@@ -101,9 +101,6 @@ class BacktestRequest(BaseModel):
     """
     # Strategy parameters
     initial_capital: float = trading_settings.DEFAULT_INITIAL_CAPITAL
-    ma_window: int = trading_settings.DEFAULT_MA_WINDOW
-    buy_threshold: float = trading_settings.DEFAULT_BUY_THRESHOLD
-    sell_threshold: float = trading_settings.DEFAULT_SELL_THRESHOLD
     backtest_period: int = trading_settings.DEFAULT_BACKTEST_PERIOD
 
     # Crypto parameters
@@ -161,10 +158,7 @@ class BacktestRequest(BaseModel):
                 "days": 365,
                 "start_date": "2023-08-19",
                 "end_date": "2024-08-18",
-                "initial_capital": 10000,
-                "ma_window": 7,
-                "buy_threshold": 0.9,
-                "sell_threshold": 1.2
+                "initial_capital": 10000
             }
         }
     }
