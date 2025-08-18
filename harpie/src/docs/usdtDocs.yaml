@@ -1,0 +1,124 @@
+openapi: 3.0.0
+info:
+  title: API Solana USDT
+  version: 1.0.0
+tags:
+  - name: Solana USDT
+    description: Endpoints para consulta de saldo, envio de USDT e validação de endereços na Solana
+paths:
+  /api/usdt/balance:
+    get:
+      summary: Consulta saldo de USDT e SOL de uma wallet Solana
+      tags:
+        - Solana USDT
+      parameters:
+        - in: query
+          name: privKey
+          required: true
+          schema:
+            type: string
+          description: Chave privada base58 da carteira
+      responses:
+        '200':
+          description: Saldo consultado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  address:
+                    type: string
+                  balances:
+                    type: object
+                    properties:
+                      usdt:
+                        type: number
+                        description: Saldo em USDT
+                      sol:
+                        type: number
+                        description: Saldo em SOL
+        '400':
+          description: Chave privada inválida
+        '500':
+          description: Erro inesperado ao consultar saldo USDT
+
+  /api/usdt/send:
+    post:
+      summary: Envia USDT para outro endereço Solana
+      tags:
+        - Solana USDT
+      parameters:
+        - in: query
+          name: privKey
+          required: true
+          schema:
+            type: string
+          description: Chave privada base58 da carteira de origem
+      requestBody:
+        description: Dados da transação USDT
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - toAddress
+                - amount
+              properties:
+                toAddress:
+                  type: string
+                  description: Endereço de destino na Solana
+                  example: 4Nd1mR5aTLWfvwDPzH2z7dULtM2dRJxctiGfRLtC9i1n
+                amount:
+                  type: number
+                  description: Quantidade de USDT a enviar
+                  example: 10
+      responses:
+        '200':
+          description: Transação USDT enviada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  txid:
+                    type: string
+                  explorer:
+                    type: string
+                    description: URL para visualizar a transação no Solscan
+                  details:
+                    type: object
+                    properties:
+                      from:
+                        type: string
+                      to:
+                        type: string
+                      amount:
+                        type: number
+                      timestamp:
+                        type: string
+                        format: date-time
+        '400':
+          description: Saldo insuficiente ou dados inválidos
+        '500':
+          description: Erro inesperado ao enviar USDT
+
+components:
+  schemas:
+    SolUsdtWallet:
+      type: object
+      properties:
+        privateKey:
+          type: string
+          description: Chave privada base58
+          example: 3gD9nDhjvKXh2Z4T6m...
+        publicKey:
+          type: string
+          description: Endereço público Solana
+          example: 9xzY7yq2T4Ar4jKXn6RkJfrDKfYx6wzpt3z5S6vnQ8dU

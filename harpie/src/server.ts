@@ -9,6 +9,9 @@ import { Logger } from './middleware/logger';
 
 import { solana_router } from './routes/solana/solana_router';
 import { solana_usdt_router } from './routes/solana/solana_usdt_router';
+import { btc_router } from './routes/btc/btc_router';
+import { sui_router } from './routes/sui/sui_router';
+import { swaggerSpec, swaggerUi } from './utils/swagger';
 
 const app = express();
 
@@ -25,6 +28,8 @@ app.use(bodyParser.json());
 
 app.use(helmet());
 
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
 app.use(
   cors({
     origin: ['http://localhost:5173'],
@@ -35,9 +40,10 @@ app.use(
 
 app.use(compression());
 
-
 app.use('/api/sol', solana_router);
 app.use('/api/usdt', solana_usdt_router);
+app.use('/api/btc', btc_router);
+app.use('/api/sui', sui_router);
 
 const server = http.createServer(app);
 

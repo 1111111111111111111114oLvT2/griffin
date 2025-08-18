@@ -9,11 +9,7 @@ import {
 import bs58 from 'bs58';
 import { SolanaWallet } from '../wallets/solana_wallet';
 import { UsdtSolana } from '../wallets/usdt_wallet';
-import {
-  getAssociatedTokenAddress,
-  createAssociatedTokenAccountInstruction,
-  getAccount,
-} from '@solana/spl-token';
+import { getAssociatedTokenAddress } from '@solana/spl-token';
 import eConfig from '../configs/eConfig';
 import { SolanaException } from '../exceptions/SolanaException';
 
@@ -58,7 +54,7 @@ export class SolanaService {
   ): Promise<number> {
     try {
       const lamports = await this.conn.getBalance(address);
-      console.log(address);
+      console.log('SOL Address:', address.toBase58());
       return lamports / LAMPORTS_PER_SOL;
     } catch (err: any) {
       throw new SolanaException(`Erro ao consultar saldo SOL: ${err.message}`);
@@ -73,9 +69,19 @@ export class SolanaService {
         this.usdtWallet.mint,
         walletAddress,
       );
+
+      console.log('USDT ATA:', ata.toBase58());
+
       const { value } = await this.conn.getTokenAccountBalance(ata);
       return value.uiAmount ?? 0;
     } catch (err: any) {
+      if (
+        err.message?.includes('TokenAccountNotFoundError') ||
+        err.message?.includes('could not find account')
+      ) {
+        console.log('ATA não encontrada, saldo = 0');
+        return 0;
+      }
       throw new SolanaException(
         `Não foi possível consultar saldo USDT: ${err.message}`,
       );
@@ -88,8 +94,21 @@ export class SolanaService {
     amountSol: number,
   ): Promise<string> {
     try {
+      console.log('To:', toAddress);
+      console.log('Amount:', amountSol);
+
       const payer = Keypair.fromSecretKey(bs58.decode(privateKey));
       const toPub = new PublicKey(toAddress);
+
+      const balance = await this.getSolBalance(payer.publicKey);
+      const estimatedFee = 0.000005;
+
+      if (balance < amountSol + estimatedFee) {
+        throw new SolanaException(
+          `Saldo insuficiente. Disponível: ${balance} SOL, Solicitado: ${amountSol} SOL + taxa estimada: ${estimatedFee} SOL`,
+        );
+      }
+
       const { blockhash } = await this.conn.getLatestBlockhash(
         eConfig.env.commitment,
       );
@@ -106,12 +125,20 @@ export class SolanaService {
       );
 
       tx.sign(payer);
+
       const txid = await this.conn.sendRawTransaction(tx.serialize(), {
         preflightCommitment: eConfig.env.commitment,
       });
+
+      console.log('Aguardando confirmação...');
       await this.conn.confirmTransaction(txid, eConfig.env.commitment);
+
+      console.log('SOL enviado com sucesso!');
+      console.log('Explorer: https://solscan.io/tx/' + txid);
+
       return txid;
     } catch (err: any) {
+      console.error('Erro ao enviar SOL:', err);
       throw new SolanaException(`Falha ao enviar SOL: ${err.message}`);
     }
   }
@@ -134,52 +161,55 @@ export class SolanaService {
     }
 
     try {
-      console.log('🚀 Iniciando envio de USDT...');
       console.log('From:', fromAddress);
       console.log('To:', toAddress);
-      console.log('Amount:', amountUsdt);
+      console.log('Amount:', amountUsdt, 'USDT');
+
+      const fromPubKey = new PublicKey(fromAddress);
+      const solBalance = await this.getSolBalance(fromPubKey);
+      const minimumSolForTx = 0.002; // SOL mínimo para transação + criação de ATA se necessário
+
+      if (solBalance < minimumSolForTx) {
+        throw new SolanaException(
+          `SOL insuficiente para taxas. Necessário pelo menos ${minimumSolForTx} SOL, disponível: ${solBalance} SOL`,
+        );
+      }
 
       const { blockhash } = await this.conn.getLatestBlockhash(
         eConfig.env.commitment,
       );
-      console.log('✅ Blockhash obtido:', blockhash);
+      console.log('Blockhash obtido:', blockhash);
 
       const signedTx = await this.usdtWallet.transfer({
         privateKey,
-        payer: fromAddress, // quem paga as taxas -> ter de ver como vai ficar essa lógica
+        payer: fromAddress,
         from: fromAddress,
         to: toAddress,
         amount: amountUsdt,
         blockHash: blockhash,
+        computeUnitLimit: 200000, // aumentar limite para criação de ATA caso necessário
+        computeUnitPrice: 15, // aumentar preço para prioridade
       });
 
-      console.log('✅ Transação assinada, enviando para a rede...');
-
-      let txBytes: Uint8Array;
-      try {
-        txBytes = bs58.decode(signedTx);
-        console.log('📤 Transação em formato Base58');
-      } catch {
-        txBytes = Buffer.from(signedTx, 'base64');
-        console.log('📤 Transação em formato Base64');
-      }
+      const txBytes = bs58.decode(signedTx);
 
       const txid = await this.conn.sendRawTransaction(txBytes, {
         preflightCommitment: eConfig.env.commitment,
         skipPreflight: false,
+        maxRetries: 3,
       });
 
-      console.log('📋 Transaction ID:', txid);
-      console.log('⏳ Aguardando confirmação...');
+      console.log('Transaction ID:', txid);
+      console.log('Aguardando confirmação...');
 
       await this.conn.confirmTransaction(txid, eConfig.env.commitment);
 
-      console.log('✅ USDT enviado com sucesso!');
-      console.log('🔗 Explorer: https://solscan.io/tx/' + txid);
+      console.log('USDT enviado com sucesso!');
+      console.log('Explorer: https://solscan.io/tx/' + txid);
 
       return txid;
     } catch (err: any) {
-      console.error('❌ Erro detalhado no envio USDT:', err);
+      console.error('Erro detalhado no envio USDT:', err);
       throw new SolanaException(`Falha ao enviar USDT: ${err.message}`);
     }
   }

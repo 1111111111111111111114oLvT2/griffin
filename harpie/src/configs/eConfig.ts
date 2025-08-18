@@ -15,7 +15,10 @@ interface EnvConfig {
 }
 
 const env: EnvConfig = {
-  rpc_url: process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com',
+  rpc_url:
+    process.env.SOLANA_RPC_URL ||
+    'https://api.mainnet-beta.solana.com' ||
+    'https://solana.drpc.org/',
   usdt_mint: new PublicKey(
     process.env.USDT_MINT || 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
   ),

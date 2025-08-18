@@ -1,0 +1,133 @@
+openapi: 3.0.0
+info:
+  title: API SUI
+  version: 1.0.0
+tags:
+  - name: Sui
+    description: Endpoints para criação de wallets, consulta de saldo e envio de SUI
+
+paths:
+  /api/sui/wallet:
+    post:
+      summary: Cria uma nova wallet SUI
+      tags:
+        - Sui
+      responses:
+        '200':
+          description: Wallet criada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  wallet:
+                    $ref: '#/components/schemas/SuiWallet'
+        '500':
+          description: Erro inesperado ao criar wallet SUI
+
+  /api/sui/balance:
+    get:
+      summary: Consulta o saldo de uma wallet SUI
+      tags:
+        - Sui
+      parameters:
+        - in: query
+          name: privKey
+          required: true
+          schema:
+            type: string
+          description: Chave privada da wallet SUI
+      responses:
+        '200':
+          description: Saldo consultado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  address:
+                    type: string
+                  balance:
+                    type: number
+                    description: Saldo em SUI
+        '400':
+          description: Chave privada inválida ou faltando
+        '500':
+          description: Erro inesperado ao consultar saldo SUI
+
+  /api/sui/send:
+    post:
+      summary: Envia SUI para outro endereço
+      tags:
+        - Sui
+      parameters:
+        - in: query
+          name: privKey
+          required: true
+          schema:
+            type: string
+          description: Chave privada da wallet de origem
+      requestBody:
+        description: Dados da transação
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - toAddress
+                - amount
+              properties:
+                toAddress:
+                  type: string
+                  description: Endereço de destino da SUI
+                  example: '0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef'
+                amount:
+                  type: number
+                  description: Quantidade de SUI a enviar
+                  example: 10
+      responses:
+        '200':
+          description: Transação enviada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  txHash:
+                    type: string
+                  explorer:
+                    type: string
+                    description: URL para visualizar a transação no explorador SUI
+        '400':
+          description: Dados inválidos ou erro conhecido no envio
+        '500':
+          description: Erro inesperado ao enviar SUI
+
+components:
+  schemas:
+    SuiWallet:
+      type: object
+      properties:
+        privateKey:
+          type: string
+          description: Chave privada da wallet SUI
+          example: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890'
+        publicKey:
+          type: string
+          description: Chave pública da wallet SUI
+          example: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890'
+        address:
+          type: string
+          description: Endereço público da wallet SUI
+          example: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890'

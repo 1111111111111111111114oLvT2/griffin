@@ -1,0 +1,129 @@
+openapi: 3.0.0
+info:
+  title: API Solana
+  version: 1.0.0
+tags:
+  - name: Solana
+    description: Endpoints para criação de wallets, consulta de saldo e envio de SOL
+paths:
+  /api/sol/wallet:
+    post:
+      summary: Cria uma nova wallet Solana
+      tags:
+        - Solana
+      responses:
+        '200':
+          description: Wallet criada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  wallet:
+                    $ref: '#/components/schemas/SolWallet'
+        '500':
+          description: Erro inesperado ao criar wallet Solana
+
+  /api/sol/balance:
+    get:
+      summary: Consulta o saldo de uma wallet Solana
+      tags:
+        - Solana
+      parameters:
+        - in: query
+          name: privKey
+          required: true
+          schema:
+            type: string
+          description: Chave privada base58 da carteira Solana
+      responses:
+        '200':
+          description: Saldo consultado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  address:
+                    type: string
+                    description: Endereço público da wallet
+                  sol:
+                    type: number
+                    description: Saldo em SOL
+        '400':
+          description: Chave privada inválida
+        '500':
+          description: Erro inesperado ao consultar saldo Solana
+
+  /api/sol/send:
+    post:
+      summary: Envia SOL para outro endereço
+      tags:
+        - Solana
+      parameters:
+        - in: query
+          name: privKey
+          required: true
+          schema:
+            type: string
+          description: Chave privada base58 da carteira de origem
+      requestBody:
+        description: Dados da transação
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - toAddress
+                - amount
+              properties:
+                toAddress:
+                  type: string
+                  description: Endereço de destino na Solana
+                  example: 4Nd1mR5aTLWfvwDPzH2z7dULtM2dRJxctiGfRLtC9i1n
+                amount:
+                  type: number
+                  description: Quantidade em SOL a enviar
+                  example: 0.5
+      responses:
+        '200':
+          description: Transação enviada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  txid:
+                    type: string
+                  explorer:
+                    type: string
+                    description: URL para visualizar a transação no Solscan
+        '400':
+          description: Dados inválidos ou erro conhecido no envio
+        '500':
+          description: Erro inesperado ao enviar SOL
+
+components:
+  schemas:
+    SolWallet:
+      type: object
+      properties:
+        privateKey:
+          type: string
+          description: Chave privada no formato base58
+          example: 3gD9nDhjvKXh2Z4T6m...
+        publicKey:
+          type: string
+          description: Endereço público da Solana
+          example: 9xzY7yq2T4Ar4jKXn6RkJfrDKfYx6wzpt3z5S6vnQ8dU

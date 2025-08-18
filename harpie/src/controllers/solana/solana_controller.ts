@@ -49,6 +49,32 @@ export class SolanaController {
     }
   }
 
+  public static async createWallet(
+    req: Request,
+    res: Response,
+  ): Promise<Response> {
+    try {
+      const wallet = await this.solService.solWallet.generateWallet();
+
+      console.log(wallet);
+
+      return res.json({
+        success: true,
+        message: 'Wallet criada com sucesso!',
+        wallet: {
+          privateKey: wallet.privateKey,
+          publicKey: wallet.publicKey,
+        },
+      });
+    } catch (err: any) {
+      const message =
+        err instanceof SolanaException
+          ? err.message
+          : 'Erro inesperado ao criar wallet. ' + (err?.message || err);
+      return res.status(500).json({ success: false, error: message });
+    }
+  }
+
   private static sendSchema = Joi.object({
     privKey: Joi.string().required().messages({
       'any.required': 'Chave privada é obrigatória.',

@@ -4,23 +4,43 @@ import {
   getAssociatedTokenAddress,
   createAssociatedTokenAccountInstruction,
   getAccount,
+  createTransferInstruction,
+  TOKEN_PROGRAM_ID,
 } from '@solana/spl-token';
 import bs58 from 'bs58';
 import eConfig from '../configs/eConfig';
 import { WalletException } from '../exceptions/WalletException';
 import { SolanaException } from '../exceptions/SolanaException';
+import { Commitment } from '@solana/web3.js';
 
 export class UsdtSolana {
   private wallet = new SolWallet();
   private connection: InstanceType<typeof Connection> = new Connection(
     eConfig.env.rpc_url,
-    eConfig.env.commitment,
+    {
+      commitment: eConfig.env.commitment,
+      confirmTransactionInitialTimeout: 25000,
+    },
   );
 
   /** USDT SPL Token Mainnet */
   public mint = new PublicKey('Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB');
 
-  private decimals = 6;
+  public decimals = 6;
+
+  private async checkATAExists(
+    ata: InstanceType<typeof PublicKey>,
+  ): Promise<boolean> {
+    try {
+      await getAccount(this.connection, ata);
+      return true;
+    } catch (error: any) {
+      if (error.name === 'TokenAccountNotFoundError') {
+        return false;
+      }
+      return false;
+    }
+  }
 
   public async transfer(params: {
     privateKey: string;
@@ -33,81 +53,96 @@ export class UsdtSolana {
     computeUnitPrice?: number;
   }): Promise<string> {
     try {
+      console.log('🚀 Iniciando transferência USDT...');
+      console.log('From:', params.from);
+      console.log('To:', params.to);
+      console.log('Amount:', params.amount);
+
       const fromPubKey = new PublicKey(params.from);
       const toPubKey = new PublicKey(params.to);
       const payerKeypair = Keypair.fromSecretKey(
         bs58.decode(params.privateKey),
       );
 
-      const ataRecipient = await getAssociatedTokenAddress(this.mint, toPubKey);
+      const sourceAta = await getAssociatedTokenAddress(this.mint, fromPubKey);
+      const destinationAta = await getAssociatedTokenAddress(
+        this.mint,
+        toPubKey,
+      );
 
-      let needsATA = false;
+      console.log('Source ATA:', sourceAta.toBase58());
+      console.log('Destination ATA:', destinationAta.toBase58());
+
+      const sourceAtaExists = await this.checkATAExists(sourceAta);
+      const destinationAtaExists = await this.checkATAExists(destinationAta);
+
+      console.log('Source ATA exists:', sourceAtaExists);
+      console.log('Destination ATA exists:', destinationAtaExists);
+
+      if (!sourceAtaExists) {
+        throw new SolanaException(
+          `Conta de token USDT não existe para o endereço de origem: ${params.from}`,
+        );
+      }
+
       try {
-        await getAccount(this.connection, ataRecipient);
-        console.log('✅ ATA do destinatário já existe');
-      } catch {
-        console.log('⚠️  ATA do destinatário não existe, será criado');
-        needsATA = true;
+        const sourceAccount = await getAccount(this.connection, sourceAta);
+        const currentBalance =
+          Number(sourceAccount.amount) / Math.pow(10, this.decimals);
+        console.log('Saldo atual:', currentBalance, 'USDT');
+
+        if (currentBalance < params.amount) {
+          throw new SolanaException(
+            `Saldo insuficiente. Disponível: ${currentBalance} USDT, Solicitado: ${params.amount} USDT`,
+          );
+        }
+      } catch (error: any) {
+        throw new SolanaException(
+          `Erro ao verificar saldo da conta de origem: ${error.message}`,
+        );
       }
 
       const amountRaw = Math.floor(params.amount * Math.pow(10, this.decimals));
+      console.log('🔢 Amount raw:', amountRaw);
 
-      if (needsATA) {
-        const createAtaTx = new Transaction({
-          recentBlockhash: params.blockHash,
-          feePayer: payerKeypair.publicKey,
-        }).add(
-          createAssociatedTokenAccountInstruction(
-            payerKeypair.publicKey, // payer
-            ataRecipient, // ata
-            toPubKey, // owner
-            this.mint, // mint
-          ),
-        );
+      const transaction = new Transaction({
+        recentBlockhash: params.blockHash,
+        feePayer: payerKeypair.publicKey,
+      });
 
-        createAtaTx.sign(payerKeypair);
-        const createAtaTxId = await this.connection.sendRawTransaction(
-          createAtaTx.serialize(),
-          { preflightCommitment: eConfig.env.commitment },
+      if (!destinationAtaExists) {
+        console.log('📝 Criando instrução para ATA de destino...');
+        const createATAInstruction = createAssociatedTokenAccountInstruction(
+          payerKeypair.publicKey, // payer
+          destinationAta, // ata
+          toPubKey, // owner
+          this.mint,
         );
-        await this.connection.confirmTransaction(
-          createAtaTxId,
-          eConfig.env.commitment,
-        );
-        console.log('✅ ATA criado:', createAtaTxId);
+        transaction.add(createATAInstruction);
       }
 
-      const txData = {
-        type: 'tokenTransfer' as const,
-        payer: params.payer,
-        blockHash: params.blockHash,
-        from: params.from,
-        to: ataRecipient.toBase58(),
-        amount: amountRaw.toString(),
-        mint: this.mint.toBase58(),
-        createAssociatedAddress: false,
-        token2022: false,
-        decimal: this.decimals,
-        computeUnitLimit: params.computeUnitLimit ?? 140_000,
-        computeUnitPrice: params.computeUnitPrice ?? 10,
-      };
+      console.log('Criando instrução de transferência...');
+      const transferInstruction = createTransferInstruction(
+        sourceAta, // source
+        destinationAta, // destination
+        fromPubKey, // owner
+        amountRaw, // amount
+        [], // multiSigners
+        TOKEN_PROGRAM_ID, // programId
+      );
 
-      console.log('📤 Enviando transferência USDT:', {
-        from: params.from,
-        to: params.to,
-        ataRecipient: ataRecipient.toBase58(),
-        amount: params.amount,
-        amountRaw: amountRaw,
-      });
+      transaction.add(transferInstruction);
 
-      const signedTx = await this.wallet.signTransaction({
-        privateKey: params.privateKey,
-        data: txData,
-      });
+      console.log('Assinando transação...');
+      transaction.sign(payerKeypair);
 
-      return signedTx;
+      const serializedTx = transaction.serialize();
+      const signedTxBase58 = bs58.encode(serializedTx);
+
+      console.log('Transação criada e assinada com sucesso');
+      return signedTxBase58;
     } catch (err: any) {
-      console.error('❌ Erro detalhado na transferência USDT:', err);
+      console.error('Erro detalhado na transferência USDT:', err);
       if (err instanceof WalletException || err instanceof SolanaException)
         throw err;
       throw new SolanaException(
