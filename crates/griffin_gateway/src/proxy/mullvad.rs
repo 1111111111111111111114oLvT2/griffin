@@ -10,8 +10,7 @@ use tracing::{error, info};
 use super::ProxyClient;
 use crate::error::{GatewayError, Result};
 
-#[derive(Clone)]
-
+#[derive(Clone, Debug)]
 pub struct MullvadProxy {
     socks_port: u16,
     timeout_seconds: u64,
@@ -29,9 +28,10 @@ impl MullvadProxy {
         };
 
         // Start a background task to refresh server list
-        tokio::spawn(Self::refresh_server_list_periodically(
-            proxy.servers.clone(),
-        ));
+        let servers_clone = proxy.servers.clone();
+        tokio::spawn(async move {
+            Self::refresh_server_list_periodically(servers_clone).await;
+        });
 
         proxy
     }
@@ -103,8 +103,8 @@ impl MullvadProxy {
     async fn get_random_server(&self) -> Result<String> {
         let servers_read = self.servers.read().await;
 
-        // If server list is empty, try fetching it
         if servers_read.is_empty() {
+            // If server list is empty, try fetching it
             drop(servers_read); // Release the read lock
 
             info!("Server list empty, fetching new servers...");
@@ -113,30 +113,29 @@ impl MullvadProxy {
             let mut servers_write = self.servers.write().await;
             *servers_write = fetched_servers;
 
-            // Choose a random server from the list
+            // Get random server from the newly fetched list
             let server_count = servers_write.len();
-            if server_count > 0 {
-                let index = rand::rng().random_range(0..server_count);
-                Ok(servers_write[index].clone())
-            } else {
-                Err(GatewayError::NoProxyAvailable)
+            if server_count == 0 {
+                return Err(GatewayError::NoProxyAvailable);
             }
-        } else {
-            // Choose a random server from the list
-            let server_count = servers_read.len();
-            if server_count > 0 {
-                let index = rand::rng().random_range(0..server_count);
-                Ok(servers_read[index].clone())
-            } else {
-                Err(GatewayError::NoProxyAvailable)
-            }
+
+            let index = rand::rng().random_range(0..server_count);
+            return Ok(servers_write[index].clone());
         }
+
+        // Choose a random server from the existing list
+        let server_count = servers_read.len();
+        if server_count == 0 {
+            return Err(GatewayError::NoProxyAvailable);
+        }
+
+        let index = rand::rng().random_range(0..server_count);
+        Ok(servers_read[index].clone())
     }
 
-    fn build_proxy_url(&self, server: &str) -> Result<String> {
+    fn build_proxy_url(&self, server: &str) -> String {
         // Mullvad SOCKS5 URL format: socks5://server-name:1080
-        // This directly uses the server name in the URL, following the Python script approach
-        Ok(format!("socks5://{}:{}", server, self.socks_port))
+        format!("socks5://{}:{}", server, self.socks_port)
     }
 }
 
@@ -144,17 +143,17 @@ impl MullvadProxy {
 impl ProxyClient for MullvadProxy {
     async fn get_client_for_server(&self, server: Option<&str>) -> Result<Client> {
         // Build the proxy URL with the specific server if provided
-        let proxy_url = if let Some(server_name) = server {
-            self.build_proxy_url(server_name)?
-        } else {
-            // Get a random server if none was provided
-            let random_server = self.get_random_server().await?;
-            self.build_proxy_url(&random_server)?
+        let server_name = match server {
+            Some(name) => name.to_string(),
+            None => self.get_random_server().await?,
         };
+
+        let proxy_url = self.build_proxy_url(&server_name);
         info!("Using Mullvad proxy: {}", proxy_url);
 
-        let proxy =
-            Proxy::all(&proxy_url).map_err(|e| GatewayError::ProxyConfigError(e.to_string()))?;
+        let proxy = Proxy::all(&proxy_url).map_err(|e| {
+            GatewayError::ProxyConfigError(format!("Failed to create proxy: {}", e))
+        })?;
 
         let mut builder = Client::builder()
             .proxy(proxy)
@@ -195,10 +194,7 @@ impl ProxyClient for MullvadProxy {
             request = request.body(body);
         }
 
-        request
-            .send()
-            .await
-            .map_err(|e| GatewayError::RequestError(e))
+        request.send().await.map_err(GatewayError::RequestError)
     }
 
     async fn check_connection(&self) -> Result<bool> {
@@ -211,22 +207,31 @@ impl ProxyClient for MullvadProxy {
             )
             .await?;
 
-        let json: serde_json::Value = response.json().await?;
+        // Parse the response to check if we're using Mullvad
+        match response.json::<serde_json::Value>().await {
+            Ok(json) => {
+                // Check if we're actually using Mullvad
+                let is_mullvad = json
+                    .get("mullvad_exit_ip")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
 
-        // Check if we're actually using Mullvad
-        if let Some(mullvad) = json.get("mullvad_exit_ip") {
-            let is_mullvad = mullvad.as_bool().unwrap_or(false);
-            if is_mullvad {
-                // Log the Mullvad server details if connected
-                if let Some(city) = json.get("city").and_then(|v| v.as_str()) {
-                    if let Some(country) = json.get("country").and_then(|v| v.as_str()) {
+                if is_mullvad {
+                    // Log the Mullvad server details if connected
+                    if let (Some(city), Some(country)) = (
+                        json.get("city").and_then(|v| v.as_str()),
+                        json.get("country").and_then(|v| v.as_str()),
+                    ) {
                         info!("Connected via Mullvad: {}, {}", city, country);
                     }
                 }
+
+                Ok(is_mullvad)
             }
-            Ok(is_mullvad)
-        } else {
-            Ok(false)
+            Err(e) => {
+                tracing::warn!("Failed to parse Mullvad check response: {}", e);
+                Ok(false)
+            }
         }
     }
 }
@@ -264,7 +269,7 @@ mod tests {
             servers.push("test-server-001".to_string());
         }
 
-        let url = proxy.build_proxy_url("test-server-001").unwrap();
+        let url = proxy.build_proxy_url("test-server-001");
         assert_eq!(url, "socks5://test-server-001:1080");
     }
 }

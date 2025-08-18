@@ -2,8 +2,9 @@
 name = "griffin_gateway"
 version = "0.1.0"
 edition = "2024"
-description = "A gateway service for routing HTTP requests through Mullvad or Tor proxies"
+description = "A web gateway service for routing HTTP requests through Mullvad or Tor proxies"
 authors = ["Griffin Team"]
+license = "MIT"
 
 [dependencies]
 reqwest = { version = "0.12", features = ["json", "socks"] }
@@ -29,26 +30,12 @@ tokio-test = "0.4"
 mockito = "1.2"
 wiremock = "0.6"
 
+# Main gateway server binary
 [[bin]]
-name = "gateway-cli"
-path = "src/bin/main.rs"
+name = "griffin-gateway"
+path = "src/main.rs"
 
-[[bin]]
-name = "gateway-server"
-path = "src/bin/server.rs"
-
-[[bin]]
-name = "gateway-test-client"
-path = "src/bin/test_client.rs"
-
-[[bin]]
-name = "mullvad-test"
-path = "src/bin/mullvad_test.rs"
-
-[[bin]]
-name = "tor-test"
-path = "src/bin/tor_test.rs"
-
+# Examples demonstrating how to use the library
 [[example]]
 name = "simple"
 path = "examples/simple.rs"

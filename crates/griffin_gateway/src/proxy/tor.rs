@@ -5,7 +5,7 @@ use std::time::Duration;
 use super::ProxyClient;
 use crate::error::{GatewayError, Result};
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct TorProxy {
     port: u16,
     timeout_seconds: u64,
@@ -21,8 +21,8 @@ impl TorProxy {
         }
     }
 
-    fn build_proxy_url(&self) -> Result<String> {
-        Ok(format!("socks5h://127.0.0.1:{}", self.port))
+    fn build_proxy_url(&self) -> String {
+        format!("socks5h://127.0.0.1:{}", self.port)
     }
 
     /// Check if Tor SOCKS proxy is listening on the configured port
@@ -38,9 +38,23 @@ impl TorProxy {
         )
         .await
         {
-            Ok(Ok(_)) => Ok(true),
-            _ => {
-                tracing::warn!("Tor SOCKS proxy not available on port {}", self.port);
+            Ok(Ok(_)) => {
+                tracing::info!("Tor SOCKS proxy is available on port {}", self.port);
+                Ok(true)
+            }
+            Ok(Err(e)) => {
+                tracing::warn!(
+                    "Failed to connect to Tor SOCKS proxy on port {}: {}",
+                    self.port,
+                    e
+                );
+                Ok(false)
+            }
+            Err(_) => {
+                tracing::warn!(
+                    "Connection to Tor SOCKS proxy on port {} timed out",
+                    self.port
+                );
                 Ok(false)
             }
         }
@@ -58,11 +72,12 @@ impl ProxyClient for TorProxy {
             ));
         }
 
-        let proxy_url = self.build_proxy_url()?;
+        let proxy_url = self.build_proxy_url();
         tracing::info!("Using Tor proxy: {}", proxy_url);
 
-        let proxy =
-            Proxy::all(&proxy_url).map_err(|e| GatewayError::ProxyConfigError(e.to_string()))?;
+        let proxy = Proxy::all(&proxy_url).map_err(|e| {
+            GatewayError::ProxyConfigError(format!("Failed to create Tor proxy: {}", e))
+        })?;
 
         let mut builder = Client::builder()
             .proxy(proxy)
@@ -94,10 +109,7 @@ impl ProxyClient for TorProxy {
             request = request.body(body);
         }
 
-        request
-            .send()
-            .await
-            .map_err(|e| GatewayError::RequestError(e))
+        request.send().await.map_err(GatewayError::RequestError)
     }
 
     async fn check_connection(&self) -> Result<bool> {
@@ -111,62 +123,56 @@ impl ProxyClient for TorProxy {
 
         tracing::info!("Checking Tor connection...");
 
-        // Try a simple DNS resolution to see if Tor is working
-        match self.get_client().await {
-            Ok(_) => {
-                // Try to connect to Tor Project's check service
-                match self
-                    .make_request(
-                        reqwest::Method::GET,
-                        "https://check.torproject.org/api/ip",
-                        None,
-                        None,
-                    )
-                    .await
-                {
-                    Ok(response) => {
-                        if response.status().is_success() {
-                            match response.json::<serde_json::Value>().await {
-                                Ok(json) => {
-                                    if let Some(is_tor) = json.get("IsTor") {
-                                        let result = is_tor.as_bool().unwrap_or(false);
-                                        if result {
-                                            tracing::info!("Successfully connected through Tor");
-                                        } else {
-                                            tracing::warn!(
-                                                "Connected to Tor check service, but not using Tor"
-                                            );
-                                        }
-                                        return Ok(result);
-                                    }
-                                    tracing::warn!("Invalid response from Tor check service");
-                                    Ok(false)
-                                }
-                                Err(e) => {
-                                    tracing::warn!("Failed to parse Tor check response: {}", e);
-                                    Ok(false)
-                                }
-                            }
-                        } else {
-                            tracing::warn!(
-                                "Tor check service returned error: {}",
-                                response.status()
-                            );
-                            Ok(false)
-                        }
+        // Create client and check if Tor is working properly
+        let client = match self.get_client().await {
+            Ok(client) => client,
+            Err(e) => {
+                tracing::error!("Failed to create Tor client: {}", e);
+                return Err(GatewayError::TorError(format!(
+                    "Failed to create Tor client: {}",
+                    e
+                )));
+            }
+        };
+
+        // Try to connect to Tor Project's check service
+        let response = match client
+            .get("https://check.torproject.org/api/ip")
+            .timeout(Duration::from_secs(self.timeout_seconds))
+            .send()
+            .await
+        {
+            Ok(response) => response,
+            Err(e) => {
+                tracing::warn!("Failed to connect to Tor check service: {}", e);
+                return Ok(false);
+            }
+        };
+
+        // Check if response is successful
+        if !response.status().is_success() {
+            tracing::warn!("Tor check service returned error: {}", response.status());
+            return Ok(false);
+        }
+
+        // Parse response JSON
+        match response.json::<serde_json::Value>().await {
+            Ok(json) => {
+                if let Some(is_tor) = json.get("IsTor").and_then(|v| v.as_bool()) {
+                    if is_tor {
+                        tracing::info!("Successfully connected through Tor");
+                    } else {
+                        tracing::warn!("Connected to Tor check service, but not using Tor");
                     }
-                    Err(e) => {
-                        tracing::warn!("Failed to connect to Tor check service: {}", e);
-                        Ok(false)
-                    }
+                    Ok(is_tor)
+                } else {
+                    tracing::warn!("Invalid response from Tor check service");
+                    Ok(false)
                 }
             }
             Err(e) => {
-                tracing::error!("Failed to create Tor client: {}", e);
-                Err(GatewayError::TorError(format!(
-                    "Failed to create Tor client: {}",
-                    e
-                )))
+                tracing::warn!("Failed to parse Tor check response: {}", e);
+                Ok(false)
             }
         }
     }
@@ -179,7 +185,7 @@ mod tests {
     #[tokio::test]
     async fn test_proxy_url_building() {
         let proxy = TorProxy::new(9050, 30, None);
-        let url = proxy.build_proxy_url().unwrap();
+        let url = proxy.build_proxy_url();
         assert_eq!(url, "socks5h://127.0.0.1:9050");
     }
 

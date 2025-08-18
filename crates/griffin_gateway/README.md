@@ -1,6 +1,6 @@
 # Griffin Gateway
 
-A flexible HTTP gateway service for routing requests through privacy-focused proxies.
+A focused web gateway service for routing HTTP requests through privacy-focused proxies (Mullvad and Tor).
 
 ## Quick Start
 
@@ -12,11 +12,14 @@ A flexible HTTP gateway service for routing requests through privacy-focused pro
 ### Run the Gateway Server
 
 ```bash
-# Start the server on port 3000
-cargo run --bin gateway-server
+# Start the server on port 3000 (default)
+cargo run --bin griffin-gateway
 
 # With logging enabled
-RUST_LOG=info cargo run --bin gateway-server
+RUST_LOG=info cargo run --bin griffin-gateway
+
+# Specify IP address and port
+cargo run --bin griffin-gateway -- -i 0.0.0.0 -p 8080
 ```
 
 ### Use the Gateway
@@ -101,20 +104,23 @@ cargo build --release
 Start the Griffin Gateway server:
 
 ```bash
-# Run with default settings (Mullvad proxy, port 3000)
-cargo run --bin gateway-server
+# Run with default settings (Mullvad proxy, localhost:3000)
+cargo run --bin griffin-gateway
 
 # Specify a different port
-cargo run --bin gateway-server -- -p 8080
+cargo run --bin griffin-gateway -- -p 8080
+
+# Bind to all interfaces (for use in containers/networks)
+cargo run --bin griffin-gateway -- -i 0.0.0.0
 
 # Use Tor as the default proxy
-cargo run --bin gateway-server -- -x tor
+cargo run --bin griffin-gateway -- -x tor
 
 # Enable detailed logging
-RUST_LOG=info cargo run --bin gateway-server
+RUST_LOG=info cargo run --bin griffin-gateway
 
 # Run as a background service (Linux with systemd)
-sudo cp target/release/gateway-server /usr/local/bin/
+sudo cp target/release/griffin-gateway /usr/local/bin/
 sudo cp contrib/griffin-gateway.service /etc/systemd/system/
 sudo systemctl enable --now griffin-gateway.service
 ```
@@ -127,6 +133,7 @@ USAGE:
 
 OPTIONS:
     -p, --port <PORT>                   Port to listen on [default: 3000]
+    -i, --ip <IP>                       IP address to bind to [default: 127.0.0.1]
     -x, --proxy <PROXY>                 Default proxy type to use [default: mullvad]
     --mullvad-port <MULLVAD_PORT>       Mullvad SOCKS port [default: 1080]
     --tor-port <TOR_PORT>               Tor SOCKS port [default: 9050]
@@ -215,9 +222,9 @@ Response:
 }
 ```
 
-## Client Usage
+## Library Usage
 
-The Griffin Gateway provides a Rust client for programmatic access:
+Griffin Gateway provides a Rust library for programmatic access:
 
 ```rust
 use griffin_gateway::prelude::*;
@@ -245,63 +252,64 @@ async fn main() -> Result<()> {
 }
 ```
 
+### Running Your Own Gateway Server
+
+```rust
+use griffin_gateway::prelude::*;
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    // Create a default client
+    let client = GatewayClient::default();
+    
+    // Create a server on port 3000
+    let server = GatewayServer::new(client, 3000);
+    
+    // Start the server
+    server.start(Some("127.0.0.1".to_string()), None).await?;
+    
+    Ok(())
+}
+```
+
 For more detailed examples, see:
 - [Simple Client](examples/simple.rs) - Basic client usage with both Mullvad and Tor
 - [Server and Client](examples/server_client.rs) - Running a server and making requests to it
 
-## Command-Line Tools
+## Example Tools
 
-The crate includes several command-line tools:
+The crate includes several example tools for testing and development:
 
-### Gateway CLI
+### CLI Client Example
 
 A command-line client for making individual requests:
 
 ```bash
-# Make a GET request through Mullvad
-cargo run --bin gateway-cli -- -u https://api.iplocation.net/?cmd=get-ip -m GET -p mullvad
-
-# Check if the Mullvad proxy is working
-cargo run --bin gateway-cli -- --check -p mullvad
-
-# Get your current IP through Tor
-cargo run --bin gateway-cli -- --ip -p tor
+# The CLI client has been removed as the project focuses solely on the web gateway functionality
 ```
 
-### Test Client
+### Test Client Example
 
 A client for testing the gateway server:
 
 ```bash
-# Make a request through the gateway server using Mullvad
-cargo run --bin gateway-test-client -- -u https://api.example.com/endpoint -p mullvad -s http://localhost:3000
-
-# Get your IP through the gateway server using Tor
-cargo run --bin gateway-test-client -- --ip --proxy tor
+# The test client has been removed as the project focuses solely on the web gateway functionality
 ```
 
-### Mullvad Test
+### Mullvad Test Example
 
 A tool for testing Mullvad server selection:
 
 ```bash
-# Test multiple requests to see different IPs
-cargo run --bin mullvad-test -- -c 5 -d 2
+# The Mullvad test utility has been removed as the project focuses solely on the web gateway functionality
 ```
 
-### Tor Test
+### Tor Test Example
 
 A tool for testing Tor connectivity and installation:
 
 ```bash
-# Check if Tor is working
-cargo run --bin tor-test -- --check
-
-# Install Tor if not already installed
-cargo run --bin tor-test -- --check --install
-
-# Test making requests through Tor
-cargo run --bin tor-test -- --request
+# The Tor test utility has been removed as the project focuses solely on the web gateway functionality
 ```
 
 ## Configuration
@@ -368,11 +376,6 @@ To use the Tor proxy:
 
 The Tor SOCKS5 proxy becomes available at `127.0.0.1:9050` when running.
 
-You can automatically install and check Tor with:
-```bash
-cargo run --bin tor-test -- --check --install
-```
-
 ## Development
 
 To work on the Griffin Gateway:
@@ -385,8 +388,8 @@ cd griffin/crates/griffin_gateway
 # Run tests
 cargo test
 
-# Run with development features
-cargo run --bin gateway-server --features dev
+# Run the server
+cargo run --bin griffin-gateway
 ```
 
 ## Testing
@@ -415,16 +418,14 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 #### "Failed to connect to Mullvad"
 - Make sure Mullvad VPN is connected using WireGuard protocol
 - Verify that the SOCKS5 proxy is enabled in Mullvad settings
-- Check connection with `cargo run --bin mullvad-test -- --check`
 
 #### "Tor SOCKS proxy is not running"
 - Install Tor with `sudo apt install tor` on Debian/Ubuntu
 - Start the Tor service with `sudo systemctl start tor`
-- Check Tor is working with `cargo run --bin tor-test -- --check`
 
 #### "Address already in use" when starting the server
 - Another process is using the port
-- Change the port with `cargo run --bin gateway-server -- -p 8080`
+- Change the port with `cargo run --bin griffin-gateway -- -p 8080`
 
 #### Slow Tor connections
 - Tor is inherently slower than direct connections

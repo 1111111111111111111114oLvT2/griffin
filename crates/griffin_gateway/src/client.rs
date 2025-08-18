@@ -34,7 +34,8 @@ impl GatewayClient {
         }
     }
 
-    pub fn default() -> Self {
+    // Create a new client with default configuration
+    pub fn with_default_config() -> Self {
         Self::new(GatewayConfig::default())
     }
 
@@ -170,6 +171,13 @@ impl GatewayClient {
 
     pub async fn get_current_ip(&self, proxy_type: Option<ProxyType>) -> Result<String> {
         self.get_proxy(proxy_type).get_ip().await
+    }
+}
+
+// Implement Default trait properly
+impl Default for GatewayClient {
+    fn default() -> Self {
+        Self::new(GatewayConfig::default())
     }
 }
 

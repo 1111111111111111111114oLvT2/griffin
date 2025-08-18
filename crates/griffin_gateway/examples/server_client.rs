@@ -36,7 +36,7 @@ async fn main() -> Result<()> {
         println!("---------------------------------------------------");
 
         // Start the server (this will block until the server is stopped)
-        if let Err(e) = server.start().await {
+        if let Err(e) = server.start(Some("127.0.0.1".to_string()), None).await {
             eprintln!("Server error: {}", e);
         }
     });

@@ -1,5 +1,5 @@
 [Unit]
-Description=Griffin Gateway Proxy Server
+Description=Griffin Gateway Web Proxy Server
 After=network.target mullvad-daemon.service tor.service
 Wants=mullvad-daemon.service tor.service
 
@@ -7,7 +7,7 @@ Wants=mullvad-daemon.service tor.service
 Type=simple
 User=nobody
 Group=nogroup
-ExecStart=/usr/local/bin/gateway-server --port 3000 --proxy mullvad --timeout 30 --retries 3
+ExecStart=/usr/local/bin/griffin-gateway --port 3000 --ip 127.0.0.1 --proxy mullvad --timeout 30 --retries 3
 Restart=on-failure
 RestartSec=5
 # Security options
