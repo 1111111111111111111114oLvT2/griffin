@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 from typing import Optional
 
-from api.core.signal import get_buy_signal, get_sell_signal
+from .signal import get_buy_signal, get_sell_signal
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -186,10 +186,4 @@ if __name__ == '__main__':
     print("-" * 70)
 
 
-def get_current_signal(current_price: float, ma_value: float, buy_threshold: float, buy_price: Optional[float], sell_threshold: float):
-    if buy_price is None and get_buy_signal(current_price, ma_value, buy_threshold):
-        return "BUY"
-    elif buy_price is not None and get_sell_signal(current_price, buy_price, sell_threshold):
-        return "SELL"
-    else:
-        return "HOLD"
+# The get_current_signal function has been moved to services/trading/signal_service.py
