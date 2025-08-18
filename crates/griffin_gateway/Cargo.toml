@@ -1,0 +1,58 @@
+[package]
+name = "griffin_gateway"
+version = "0.1.0"
+edition = "2024"
+description = "A gateway service for routing HTTP requests through Mullvad or Tor proxies"
+authors = ["Griffin Team"]
+
+[dependencies]
+reqwest = { version = "0.12", features = ["json", "socks"] }
+tokio = { version = "1.47", features = ["full"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+rand = "0.9"
+async-trait = "0.1"
+url = "2.5"
+tracing = "0.1"
+futures = "0.3"
+clap = { version = "4.5.1", features = ["derive"] }
+warp = "0.3"
+bytes = "1.5"
+parking_lot = "0.12"
+log = "0.4"
+env_logger = "0.11"
+chrono = "0.4"
+
+[dev-dependencies]
+tokio-test = "0.4"
+mockito = "1.2"
+wiremock = "0.6"
+
+[[bin]]
+name = "gateway-cli"
+path = "src/bin/main.rs"
+
+[[bin]]
+name = "gateway-server"
+path = "src/bin/server.rs"
+
+[[bin]]
+name = "gateway-test-client"
+path = "src/bin/test_client.rs"
+
+[[bin]]
+name = "mullvad-test"
+path = "src/bin/mullvad_test.rs"
+
+[[bin]]
+name = "tor-test"
+path = "src/bin/tor_test.rs"
+
+[[example]]
+name = "simple"
+path = "examples/simple.rs"
+
+[[example]]
+name = "server_client"
+path = "examples/server_client.rs"

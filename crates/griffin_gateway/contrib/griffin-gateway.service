@@ -1,0 +1,20 @@
+[Unit]
+Description=Griffin Gateway Proxy Server
+After=network.target mullvad-daemon.service tor.service
+Wants=mullvad-daemon.service tor.service
+
+[Service]
+Type=simple
+User=nobody
+Group=nogroup
+ExecStart=/usr/local/bin/gateway-server --port 3000 --proxy mullvad --timeout 30 --retries 3
+Restart=on-failure
+RestartSec=5
+# Security options
+PrivateTmp=true
+ProtectSystem=full
+NoNewPrivileges=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target
