@@ -106,16 +106,43 @@ def run_backtest(
             }
         logger.info(f"Filtered to {len(filtered_df)} days of data between {start_date} and {end_date}")
 
+    # Make sure we have sufficient data before proceeding
+    if len(df) < 50:
+        logger.error(f"Insufficient data for {symbol}. Need at least 50 days, but only have {len(df)}.")
+        return {
+            "error": f"Insufficient data for {symbol}. Need at least 50 days for technical indicators, but only have {len(df)}."
+        }
+
     # Run the enhanced backtest strategy with multiple indicators
     try:
-        # Use enhanced strategy for better performance
+        # Filter data - simple approach
+        filtered_df = df.copy()
+
+        # Apply date filters if specified
+        if start_date and end_date:
+            filtered_df['datetime'] = pd.to_datetime(filtered_df['datetime'])
+            filtered_df = filtered_df[(filtered_df['datetime'] >= pd.to_datetime(start_date)) &
+                                     (filtered_df['datetime'] <= pd.to_datetime(end_date))].copy()
+            logger.info(f"Filtered to {len(filtered_df)} days of data between {start_date} and {end_date}")
+        # Otherwise use last N days
+        elif len(filtered_df) > backtest_period:
+            filtered_df = filtered_df.tail(backtest_period).copy()
+            logger.info(f"Using last {backtest_period} days for backtest")
+
+        # Make sure we have enough data
+        if len(filtered_df) < 50:
+            return {
+                'error': f"Insufficient data for backtest. Need at least 50 days, got {len(filtered_df)}."
+            }
+
+        # Run backtest with improved strategy
         results = run_enhanced_backtest(
-            df,
+            filtered_df,
             initial_capital=initial_capital,
             buy_threshold=buy_threshold,
             sell_threshold=sell_threshold
         )
-        logger.info("Using enhanced trading signals with Fibonacci and multiple indicators")
+        logger.info("Running backtest with Fibonacci levels and enhanced signals")
     except Exception as e:
         logger.warning(f"Enhanced backtest failed: {str(e)}. Falling back to simple strategy.")
         # Fall back to simple strategy if enhanced one fails
@@ -223,9 +250,15 @@ def analyze_strategy_performance(
             for sell_threshold in sell_threshold_range:
                 try:
                     try:
+                        # Simple filter for strategy analysis
+                        filtered_df = df.tail(settings.DEFAULT_BACKTEST_PERIOD).copy() if len(df) > settings.DEFAULT_BACKTEST_PERIOD else df.copy()
+
+                        if len(filtered_df) < 50:
+                            continue  # Skip if not enough data
+
                         # Try enhanced strategy first
                         backtest_result = run_enhanced_backtest(
-                            df.copy(),
+                            filtered_df,
                             initial_capital=settings.DEFAULT_INITIAL_CAPITAL,
                             buy_threshold=buy_threshold,
                             sell_threshold=sell_threshold
