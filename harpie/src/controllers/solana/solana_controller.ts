@@ -3,6 +3,8 @@ import Joi from 'joi';
 import { SolanaService } from '../../services/solana_service';
 import { SolanaException } from '../../exceptions/SolanaException';
 import { PublicKey } from '@solana/web3.js';
+import { UniversalGateway } from '../../middleware/globalGetewayManager';
+import { NetworkBlockedException } from '../../middleware/gatewayFetchInterceptor';
 
 export class SolanaController {
   private static solService = new SolanaService();
@@ -33,7 +35,6 @@ export class SolanaController {
       const pubKey: InstanceType<typeof PublicKey> = wallet.publicKey;
 
       const solBalance = await this.solService.getSolBalance(pubKey);
-
       return res.json({
         success: true,
         address: pubKey.toBase58(),

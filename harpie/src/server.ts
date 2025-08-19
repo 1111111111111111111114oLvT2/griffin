@@ -12,6 +12,8 @@ import { solana_usdt_router } from './routes/solana/solana_usdt_router';
 import { btc_router } from './routes/btc/btc_router';
 import { sui_router } from './routes/sui/sui_router';
 import { swaggerSpec, swaggerUi } from './utils/swagger';
+import axios from 'axios';
+import { UniversalGateway } from './middleware/globalGetewayManager';
 
 const app = express();
 
@@ -39,6 +41,34 @@ app.use(
 );
 
 app.use(compression());
+
+UniversalGateway.configure({
+  gatewayUrl: 'http://127.0.0.1:3000/proxy',
+  proxyType: 'tor',
+});
+
+UniversalGateway.enable();
+
+async function test() {
+  const test = await UniversalGateway.testConnection();
+  if (test.success) {
+    console.log('Gateway funcionando! IP atual:', test.ip);
+  } else {
+    console.error('Erro no gateway:', test.error);
+  }
+}
+
+test();
+
+app.use((req, res, next) => {
+  const stats = UniversalGateway.getDetailedStats();
+  if (stats.blocked) {
+    return res.status(503).json({
+      error: 'Gateway instável ou offline. Operação bloqueada.',
+    });
+  }
+  next();
+});
 
 app.use('/api/sol', solana_router);
 app.use('/api/usdt', solana_usdt_router);
