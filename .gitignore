@@ -22,7 +22,6 @@ target
 
 
 # Added by cargo
-
 /target
 
 .env
@@ -30,3 +29,7 @@ Cargo.lock
 
 .vscode 
 node_modules
+
+# Python
+myenv/
+
