@@ -1,0 +1,137 @@
+openapi: 3.0.0
+info:
+  title: API Bitcoin
+  version: 1.0.0
+tags:
+  - name: Bitcoin
+    description: Endpoints para criação de wallets, consulta de saldo e envio de BTC
+paths:
+  /api/btc/wallet:
+    post:
+      summary: Cria uma nova wallet BTC
+      tags:
+        - Bitcoin
+      responses:
+        '200':
+          description: Wallet criada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  wallet:
+                    $ref: '#/components/schemas/BtcWallet'
+        '500':
+          description: Erro inesperado ao criar wallet BTC
+
+  /api/btc/balance:
+    get:
+      summary: Consulta o saldo de uma wallet BTC
+      tags:
+        - Bitcoin
+      parameters:
+        - in: query
+          name: privKey
+          required: true
+          schema:
+            type: string
+          description: Chave privada WIF da carteira
+      responses:
+        '200':
+          description: Saldo consultado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  address:
+                    type: string
+                  balance:
+                    type: number
+                    description: Saldo em satoshis
+        '400':
+          description: Chave privada inválida
+        '500':
+          description: Erro inesperado ao consultar saldo BTC
+
+  /api/btc/send:
+    post:
+      summary: Envia BTC para outro endereço
+      tags:
+        - Bitcoin
+      parameters:
+        - in: query
+          name: privKey
+          required: true
+          schema:
+            type: string
+          description: Chave privada WIF da carteira de origem
+      requestBody:
+        description: Dados da transação
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - toAddress
+                - amountSats
+                - feePerByte
+              properties:
+                toAddress:
+                  type: string
+                  description: Endereço de destino
+                  example: 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa
+                amountSats:
+                  type: integer
+                  description: Quantidade em satoshis a enviar
+                  example: 50000
+                feePerByte:
+                  type: integer
+                  description: Taxa por byte em satoshis
+                  example: 15
+      responses:
+        '200':
+          description: Transação enviada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  txid:
+                    type: string
+                  explorer:
+                    type: string
+                    description: URL para visualizar a transação no Blockstream Explorer
+        '400':
+          description: Dados inválidos ou erro conhecido no envio
+        '500':
+          description: Erro inesperado ao enviar BTC
+
+components:
+  schemas:
+    BtcWallet:
+      type: object
+      properties:
+        privateKeyWIF:
+          type: string
+          description: Chave privada no formato WIF
+          example: L2sd9E7tqWxWUy3M8Z...
+        publicKey:
+          type: string
+          description: Chave pública em hex
+          example: 03a34b7f...
+        address:
+          type: string
+          description: Endereço BTC gerado
+          example: 1BoatSLRHtKNngkdXEeobR76b53LETtpyT
