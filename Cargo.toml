@@ -1,8 +1,3 @@
 [workspace]
 resolver = "2"
-members = [
-    "app/griffin_cli",
-    "crates/griffin_cryptocompare",
-    "crates/griffin_simpleswap",
-    "crates/griffin_gateway",
-]
+members = ["crates/griffin_gateway"]

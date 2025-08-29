@@ -34,7 +34,7 @@ curl "http://localhost:3000/ip?proxy=mullvad"
 curl -X POST http://localhost:3000/proxy \
   -H "Content-Type: application/json" \
   -d '{
-    "url": "https://api.iplocation.net/?cmd=get-ip", 
+    "url": "https://api.iplocation.net/?cmd=get-ip",
     "method": "GET",
     "proxy_type": "tor"
   }'
@@ -48,18 +48,18 @@ use griffin_gateway::prelude::*;
 #[tokio::main]
 async fn main() -> Result<()> {
     let client = GatewayClient::default();
-    
+
     // Get your IP through Mullvad
     let ip = client.get_current_ip(Some(ProxyType::Mullvad)).await?;
     println!("IP via Mullvad: {}", ip);
-    
+
     // Make a request through Tor
     let response = client.get(
         "https://httpbin.org/get",
         None,
         Some(ProxyType::Tor)
     ).await?;
-    
+
     println!("Response: {}", response.text().await?);
     Ok(())
 }
@@ -233,21 +233,21 @@ use griffin_gateway::prelude::*;
 async fn main() -> Result<()> {
     // Create a default client (uses Mullvad)
     let client = GatewayClient::default();
-    
+
     // Make a request through Mullvad
     let response = client.get(
         "https://api.example.com/endpoint",
         None,
         Some(ProxyType::Mullvad)
     ).await?;
-    
+
     println!("Status: {}", response.status());
     println!("Body: {}", response.text().await?);
-    
+
     // Get your current IP through Tor
     let ip = client.get_current_ip(Some(ProxyType::Tor)).await?;
     println!("Current IP via Tor: {}", ip);
-    
+
     Ok(())
 }
 ```
@@ -261,13 +261,13 @@ use griffin_gateway::prelude::*;
 async fn main() -> Result<()> {
     // Create a default client
     let client = GatewayClient::default();
-    
+
     // Create a server on port 3000
     let server = GatewayServer::new(client, 3000);
-    
+
     // Start the server
     server.start(Some("127.0.0.1".to_string()), None).await?;
-    
+
     Ok(())
 }
 ```
@@ -357,10 +357,10 @@ To use the Tor proxy:
    ```bash
    # Debian/Ubuntu
    sudo apt update && sudo apt install -y tor
-   
+
    # Fedora/RHEL
    sudo dnf install -y tor
-   
+
    # macOS (using Homebrew)
    brew install tor
    ```
@@ -369,7 +369,7 @@ To use the Tor proxy:
    ```bash
    # Using systemd
    sudo systemctl start tor
-   
+
    # macOS
    brew services start tor
    ```

@@ -1,9 +1,0 @@
-[package]
-name = "griffin_cli"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
-dotenv = "0.15.0"
-tokio = { version = "1.43.0", features = ["rt", "macros", "rt-multi-thread"] }
-griffin_cryptocompare = { version = "0.1.0", path = "../../crates/griffin_cryptocompare" }
