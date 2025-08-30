@@ -1,0 +1,4 @@
+Flask==2.2.3
+flask-restx==1.1.0
+pytest==7.3.1
+Werkzeug==2.2.3
