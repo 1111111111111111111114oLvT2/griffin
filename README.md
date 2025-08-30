@@ -7,10 +7,10 @@ Griffin is a sophisticated trading system designed to enable anonymous, cross-ch
 - **Institutional-grade asset management** using OKX's Web3 SDK
 
 <p align="center">
-<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Python-logo-notext.svg/1869px-Python-logo-notext.svg.png" height="80" alt="Python">
+  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Python-logo-notext.svg/1869px-Python-logo-notext.svg.png" height="80" alt="Python">
+  <img src="https://github.com/user-attachments/assets/b71f1cd5-c9a7-4785-b7b5-435b920c46c0" height="80" alt="Ferris the Crab">
   <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Typescript_logo_2020.svg/1200px-Typescript_logo_2020.svg.png" height="80" alt="TypeScript">
-  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Rust_programming_language_black_logo.svg/1024px-Rust_programming_language_black_logo.svg.png" height="80" alt="Rust">
-<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Tor-logo-2011-flat.svg/1200px-Tor-logo-2011-flat.svg.png" height="80" alt="Tor">
+  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Tor-logo-2011-flat.svg/1200px-Tor-logo-2011-flat.svg.png" height="80" alt="Tor">
   <img src="https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fmullvad.net%2Fpress%2FMullvadVPN_logo_Round_RGB_Color_positive.png&f=1&nofb=1&ipt=8eec67127fd9830111ff608bb3d923db7699dd468da174f3844eebb3f5e29b78" height="100" alt="Mullvad">
 </p>
 
