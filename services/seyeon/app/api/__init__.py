@@ -12,7 +12,7 @@ api = Api(
     api_bp,
     version="1.0",
     title="Seyeon API",
-    description="A simple API to manage blog posts",
+    description="A simple API to manage Market Analysis",
     doc="/swagger",
 )
 
