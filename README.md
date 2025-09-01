@@ -112,10 +112,13 @@ pip install -r requirements.txt  # for analysis engine
   - OKX Web3 Wallet SDK integration
   - Multi-chain wallet security
 
+- **[Levi-de-Souza-Cavalcanti-Dev](https://github.com/Levi-de-Souza-Cavalcanti-Dev)**
+  *Responsibilities*:
+  - Market Analysis Strategy & Software developer
+
 - **William**
   *Responsibilities*:
-  - Market Analysis Specialist
-
+  - Market Analysis consultant
 ---
 
 **Disclaimer**: All trade decisions made by this system are made autonomously based on market conditions.
