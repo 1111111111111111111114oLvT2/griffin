@@ -27,7 +27,7 @@ def create_app(config_name=None):
 
     @app.route("/")
     def root_home():
-        return "Welcome to the Seyeon Market Analysis API!"
+        return "Welcome to the Nami API!"
 
     from .api import api_bp
     app.register_blueprint(api_bp)
