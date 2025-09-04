@@ -15,10 +15,10 @@ if __name__ == "__main__":
         ticker_to="sol",
         network_to="sol",
         amount="10.80",
-        address_to="5dgRv8Z8Yk5yZ6ToBwCTH7c2dPrNpVH8VvtFr11fEoJr",  # Wallet2 - USDT (Solana)
-        extra_id_to="5dgRv8Z8Yk5yZ6ToBwCTH7c2dPrNpVH8VvtFr11fEoJr",
-        user_refund_address="BLjpJvn887XWQNFrVW6fvKr2gFLRCv9Hk6DynVnC3zRP",  # Wallet1 - SOL
-        user_refund_extra_id="BLjpJvn887XWQNFrVW6fvKr2gFLRCv9Hk6DynVnC3zRP",
+        address_to="9BQ6ZBzapc341T8UksNQviXT9civayJnAM5NwSA6n4UU",  # Wallet2 - SOL
+        extra_id_to="9BQ6ZBzapc341T8UksNQviXT9civayJnAM5NwSA6n4UU", # Wallet2 - SOL
+        user_refund_address="5dgRv8Z8Yk5yZ6ToBwCTH7c2dPrNpVH8VvtFr11fEoJr",  # Wallet1 - USDT (Solana)
+        user_refund_extra_id="5dgRv8Z8Yk5yZ6ToBwCTH7c2dPrNpVH8VvtFr11fEoJr", # Wallet1 - USDT (Solana)
         # custom_fee=0.0001
     )
-    pprint(exchange)  # t2r7s90jij61on0q
+    pprint(exchange)  # wr2spevvn1w8nrnr, rregrhn9k0kvjc77

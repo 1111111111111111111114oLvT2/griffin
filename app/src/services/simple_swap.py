@@ -168,7 +168,7 @@ class SimpleSwapClient:
             result = res.json()["result"]
 
             logger.info(f"Public Id ...... {result['id']}")
-            logger.info(f"Address From ... ({ticker_from}-{network_from}) {result['addressFrom']}")
+            logger.info(f"Address From ... ({ticker_from}-{network_from}) {result['addressFrom']} (send {ticker_from}-{network_from} to this address)")
             logger.info(f"Address To ..... ({ticker_to}-{network_to}) {result['addressTo']}")
             logger.info(f"Amount From .... {result['amountFrom']}")
             logger.info(f"Amount To ...... {result['amountTo']}")
@@ -469,8 +469,8 @@ if __name__ == "__main__":
 
 
 
-    ### get_exchange_by_id ###
-    exchange = client.get_exchange_by_id("t2r7s90jij61on0q")
+    ### get_exchange_by_id ### # q0cl22svcvidiu8r (receive sol), wr2spevvn1w8nrnr (receive usdt-sol)
+    exchange = client.get_exchange_by_id("q0cl22svcvidiu8r")
     # pprint(exchange)
     ### get_exchange_by_id ###
 
