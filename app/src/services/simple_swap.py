@@ -2,8 +2,10 @@
 
 import requests
 from pprint import pprint
-from src.settings import log, SIMPLE_SWAP_KEY
-from .ipify import client_ip
+from src.settings import setup_logger, SIMPLE_SWAP_KEY
+from .ipify import PublicIPFetcher
+
+logger = setup_logger(__name__)
 
 class SimpleSwapClient:
 
@@ -16,7 +18,7 @@ class SimpleSwapClient:
             'Content-Type': 'application/json',
             'x-api-key': SIMPLE_SWAP_KEY,
             'x-user-agent': 'SimpleSwapClient/1.0',
-            'x-client-ip': client_ip,
+            'x-client-ip': PublicIPFetcher().get_public_ip(),
             'x-user-language': 'en-US',
             'x-user-timezone': 'UTC',
             'x-device-os': 'Linux x86_64',
@@ -37,7 +39,7 @@ class SimpleSwapClient:
             res.raise_for_status()
             return res.json()["result"]
         except requests.RequestException as e:
-            log.error(f"Error fetching currencies: {str(e)}")
+            logger.error(f"Error fetching currencies: {str(e)}")
             raise
 
     def get_currency_info(
@@ -59,7 +61,7 @@ class SimpleSwapClient:
             res.raise_for_status()
             return res.json()["result"]
         except requests.RequestException as e:
-            log.error(f"Error fetching currency info for {ticker}/{network}: {str(e)}")
+            logger.error(f"Error fetching currency info for {ticker}/{network}: {str(e)}")
             raise
 
     def get_all_exchange_pairs(
@@ -85,7 +87,7 @@ class SimpleSwapClient:
             res.raise_for_status()
             return res.json()["result"]
         except requests.RequestException as e:
-            log.error(f"Error fetching exchange pairs: {str(e)}")
+            logger.error(f"Error fetching exchange pairs: {str(e)}")
             raise
 
     def get_exchange_pairs_from_currency(
@@ -107,16 +109,16 @@ class SimpleSwapClient:
             res.raise_for_status()
             return res.json()["result"]
         except requests.RequestException as e:
-            log.error(f"Error fetching exchange pairs for {ticker}/{network}: {str(e)}")
+            logger.error(f"Error fetching exchange pairs for {ticker}/{network}: {str(e)}")
             raise
 
     def create_new_exchange(
         self,
         ticker_from: str,
-        ticker_to: str,
-        amount: str,
         network_from: str,
+        ticker_to: str,
         network_to: str,
+        amount: str,
         address_to: str,
         extra_id_to: str,
         user_refund_address: str,
@@ -131,6 +133,8 @@ class SimpleSwapClient:
 
         Create a new exchange and returns its details
         """
+        pprint(self._headers)
+
         _payload: dict = {
           "fixed": fixed,
           "tickerFrom": ticker_from,
@@ -154,36 +158,51 @@ class SimpleSwapClient:
                 json=_payload,
                 timeout=30
             )
+
+            if not res.ok:
+                logger.error(f"{res.status_code}: {res.reason}")
+                logger.error(res.json()["message"])
+                logger.error(f"Trace Id: {res.json()['traceId']}")
+
             res.raise_for_status()
-            return res.json()["result"]
+            result = res.json()["result"]
+
+            logger.info(f"Public Id ...... {result['id']}")
+            logger.info(f"Address From ... ({ticker_from}-{network_from}) {result['addressFrom']}")
+            logger.info(f"Address To ..... ({ticker_to}-{network_to}) {result['addressTo']}")
+            logger.info(f"Amount From .... {result['amountFrom']}")
+            logger.info(f"Amount To ...... {result['amountTo']}")
+
+            return result
         except requests.RequestException as e:
-            log.error(f"Error creating exchange: {str(e)}")
+            logger.error(f"Error creating exchange: {str(e)}")
             raise
 
-    def get_full_market_info(
+
+    def get_exchange_by_id(
         self,
-        fixed: bool = False
+        exchange_id: str
     ) -> dict:
         """
-        Get full market info
+        Get exchange by ID
 
-        Return info about all supported markets
+        Return information about a specific exchange
         """
-        _parameters: dict = {
-            'fixed': str(fixed).lower()
-        }
-
         try:
             res = requests.get(
-                url=f"{self.BASE_URL}/{self.VERSION}/market",
+                url=f"{self.BASE_URL}/{self.VERSION}/exchanges/{exchange_id}",
                 headers=self._headers,
-                params=_parameters,
                 timeout=30
             )
             res.raise_for_status()
-            return res.json()["result"]
+            result = res.json()["result"]
+
+            logger.info(f"Public Id ...... {result['id']}")
+            logger.info(f"Status ......... {result['status']}")
+
+            return result
         except requests.RequestException as e:
-            log.error(f"Error fetching market info: {str(e)}")
+            logger.error(f"Error fetching exchange by ID {exchange_id}: {str(e)}")
             raise
 
     def get_exchange_range(
@@ -217,7 +236,7 @@ class SimpleSwapClient:
             res.raise_for_status()
             return res.json()["result"]
         except requests.RequestException as e:
-            log.error(f"Error fetching exchange range: {str(e)}")
+            logger.error(f"Error fetching exchange range: {str(e)}")
             raise
 
     def get_exchange_estimate(
@@ -259,28 +278,7 @@ class SimpleSwapClient:
             res.raise_for_status()
             return res.json()["result"]
         except requests.RequestException as e:
-            log.error(f"Error fetching exchange estimate: {str(e)}")
-            raise
-
-    def get_exchange_by_id(
-        self,
-        exchange_id: str
-    ) -> dict:
-        """
-        Get exchange by ID
-
-        Return information about a specific exchange
-        """
-        try:
-            res = requests.get(
-                url=f"{self.BASE_URL}/{self.VERSION}/exchanges/{exchange_id}",
-                headers=self._headers,
-                timeout=30
-            )
-            res.raise_for_status()
-            return res.json()["result"]
-        except requests.RequestException as e:
-            log.error(f"Error fetching exchange by ID {exchange_id}: {str(e)}")
+            logger.error(f"Error fetching exchange estimate: {str(e)}")
             raise
 
     def get_all_exchanges(
@@ -308,7 +306,7 @@ class SimpleSwapClient:
             res.raise_for_status()
             return res.json()["result"]
         except requests.RequestException as e:
-            log.error(f"Error fetching all exchanges: {str(e)}")
+            logger.error(f"Error fetching all exchanges: {str(e)}")
             raise
 
     def get_exchange_by_address(
@@ -329,7 +327,7 @@ class SimpleSwapClient:
             res.raise_for_status()
             return res.json()["result"]
         except requests.RequestException as e:
-            log.error(f"Error fetching exchange by address {address}: {str(e)}")
+            logger.error(f"Error fetching exchange by address {address}: {str(e)}")
             raise
 
     def get_exchange_by_address_and_currency(
@@ -352,7 +350,7 @@ class SimpleSwapClient:
             res.raise_for_status()
             return res.json()["result"]
         except requests.RequestException as e:
-            log.error(f"Error fetching exchange by address {address} and currency {ticker}/{network}: {str(e)}")
+            logger.error(f"Error fetching exchange by address {address} and currency {ticker}/{network}: {str(e)}")
             raise
 
     def get_rate_by_id(
@@ -373,19 +371,49 @@ class SimpleSwapClient:
             res.raise_for_status()
             return res.json()["result"]
         except requests.RequestException as e:
-            log.error(f"Error fetching rate by ID {rate_id}: {str(e)}")
+            logger.error(f"Error fetching rate by ID {rate_id}: {str(e)}")
+            raise
+
+    def get_full_market_info(
+        self,
+        fixed: bool = False
+    ) -> dict:
+        """
+        Get full market info
+
+        Return info about all supported markets
+        """
+        _parameters: dict = {
+            'fixed': str(fixed).lower()
+        }
+
+        try:
+            res = requests.get(
+                url=f"{self.BASE_URL}/{self.VERSION}/market",
+                headers=self._headers,
+                params=_parameters,
+                timeout=30
+            )
+            res.raise_for_status()
+            return res.json()["result"]
+        except requests.RequestException as e:
+            logger.error(f"Error fetching market info: {str(e)}")
             raise
 
 
 if __name__ == "__main__":
     client = SimpleSwapClient()
-    log.info("SimpleSwap API client initialized")
+    logger.info("SimpleSwap API client initialized")
 
     ### get_all_currencies ####
     # all_currencies = client.get_all_currencies()
 
+    # for i, currency in enumerate(all_currencies):
+    #     if currency["ticker"] == "usdt" and currency["network"] == "sol":
+    #         pprint(currency)
+
     # for i, crypto in enumerate(all_currencies):
-    #     pprint(crypto)
+    #     # pprint(crypto)
 
     #     if i == 5:
     #         break
@@ -395,7 +423,7 @@ if __name__ == "__main__":
 
 
     ### get_currency_info ###
-    # currency_info = client.get_currency_info("btc", "btc")
+    # currency_info = client.get_currency_info("sol", "sol")
     # pprint(currency_info)
 
     ### get_currency_info ###
@@ -423,21 +451,28 @@ if __name__ == "__main__":
 
 
     ### create_new_exchange ###
-    # new_exchange = client.create_new_exchange(
-    #     ticker_from="btc",
-    #     ticker_to="eth",
-    #     amount="0.01",
-    #     network_from="btc",
-    #     network_to="eth",
-    #     address_to="0x1234567890abcdef",
-    #     extra_id_to="0x1234567890abcdef",
-    #     user_refund_address="0x1234567890abcdef",
-    #     user_refund_extra_id="0x1234567890abcdef",
+    # exchange = client.create_new_exchange(
+    #     ticker_from="sol",
+    #     network_from="sol",
+    #     ticker_to="usdt",
+    #     network_to="sol",
+    #     amount="0.05",
+    #     address_to="9BQ6ZBzapc341T8UksNQviXT9civayJnAM5NwSA6n4UU",  # Wallet2 - USDT (Solana)
+    #     extra_id_to="9BQ6ZBzapc341T8UksNQviXT9civayJnAM5NwSA6n4UU",
+    #     user_refund_address="5dgRv8Z8Yk5yZ6ToBwCTH7c2dPrNpVH8VvtFr11fEoJr",  # Wallet1 - SOL
+    #     user_refund_extra_id="5dgRv8Z8Yk5yZ6ToBwCTH7c2dPrNpVH8VvtFr11fEoJr",
     #     # custom_fee=0.0001
     # )
-    # pprint(new_exchange)
+    # # pprint(exchange)
 
     ### create_new_exchange ###
+
+
+
+    ### get_exchange_by_id ###
+    exchange = client.get_exchange_by_id("t2r7s90jij61on0q")
+    # pprint(exchange)
+    ### get_exchange_by_id ###
 
 
 
@@ -463,11 +498,6 @@ if __name__ == "__main__":
     # )
     # pprint(exchange_estimate)
     ### get_exchange_estimate ###
-
-    ### get_exchange_by_id ###
-    # exchange = client.get_exchange_by_id("exchange-id-12345")
-    # pprint(exchange)
-    ### get_exchange_by_id ###
 
     ### get_all_exchanges ###
     # all_exchanges = client.get_all_exchanges(limit=10)
