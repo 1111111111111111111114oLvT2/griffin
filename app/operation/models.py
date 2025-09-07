@@ -31,7 +31,7 @@ class Crypto(models.Model):
         choices=BadgeType.choices,
         default=BadgeType.UNKNOWN
     )
-    max_supply = models.BigIntegerField(default=0.0, null=True)
+    max_supply = models.DecimalField(max_digits=20, decimal_places=8, default=0.0, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -40,14 +40,16 @@ class Crypto(models.Model):
 
 
 class Wallet(models.Model):
+    name = models.CharField(max_length=100)
     crypto = models.ForeignKey(Crypto, on_delete=models.CASCADE)
-    base_balance = models.DecimalField(max_digits=20, decimal_places=8)
-    current_balance = models.DecimalField(max_digits=20, decimal_places=8)
+    base_balance = models.DecimalField(max_digits=20, decimal_places=8, default=0.0, null=True)
+    current_balance = models.DecimalField(max_digits=20, decimal_places=8, default=0.0, null=True)
+    wallet_private_key_variable_name = models.CharField(max_length=256, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"{self.crypto.ticker} Wallet"
+        return f"{self.name} Wallet"
 
 
 class Operation(models.Model):
@@ -60,3 +62,12 @@ class Operation(models.Model):
 
     def __str__(self):
         return f"{self.name} Operation"
+
+
+class OperationLog(models.Model):
+    operation = models.ForeignKey(Operation, on_delete=models.CASCADE)
+    message = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.operation} Log"

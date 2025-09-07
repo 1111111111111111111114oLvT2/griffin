@@ -16,11 +16,21 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from django.conf import settings
+from django.conf.urls.static import static
+from django.views.generic.base import RedirectView
 
 admin.site.site_title = 'Griffin'
 admin.site.site_header = 'Griffin administration'
 admin.site.index_title = 'Griffin administration'
+admin.site.site_url = None  # Remove o link "View site"
+
+# Adiciona favicon ao admin
+favicon_view = RedirectView.as_view(url=settings.STATIC_URL + 'favicon.ico', permanent=True)
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('favicon.ico', favicon_view),
 ]
+
+urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
