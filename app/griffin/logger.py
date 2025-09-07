@@ -1,109 +1,121 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+"""
+Logger utility for Griffin TUI application.
+
+This module provides logging configuration and functions for the application.
+"""
+
+import os
+import sys
+import time
 import logging
-from datetime import datetime
-from logging.handlers import TimedRotatingFileHandler
 from pathlib import Path
-from typing import Any, Callable, Optional, Union, cast
+from logging.handlers import RotatingFileHandler
+from datetime import datetime
+
+# ANSI escape sequences for colors
+BLACK = "\033[0;30m"
+RED = "\033[0;31m"
+GREEN = "\033[0;32m"
+ORANGE = "\033[0;33m"
+BLUE = "\033[0;34m"
+PURPLE = "\033[0;35m"
+CYAN = "\033[0;36m"
+LIGHT_GRAY = "\033[0;37m"
+DARK_GRAY = "\033[1;30m"
+LIGHT_RED = "\033[1;31m"
+LIGHT_GREEN = "\033[1;32m"
+YELLOW = "\033[1;33m"
+LIGHT_BLUE = "\033[1;34m"
+LIGHT_PURPLE = "\033[1;35m"
+LIGHT_CYAN = "\033[1;36m"
+WHITE = "\033[1;37m"
+BOLD = "\033[1m"
+FAINT = "\033[2m"
+ITALIC = "\033[3m"
+UNDERLINE = "\033[4m"
+BLINK = "\033[5m"
+NEGATIVE = "\033[7m"
+CROSSED = "\033[9m"
+END = "\033[0m"
+
+LOG_DIR = Path(__file__).parent.parent / "logs"
+os.makedirs(LOG_DIR, exist_ok=True)
+
+LOG_FILE = LOG_DIR / f"griffin_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
 
 
-def create_folder_if_not_exists(filepath):
-    path = Path(filepath)
-    path.parent.mkdir(parents=True, exist_ok=True)
+class ColoredFormatter(logging.Formatter):
+    """Custom formatter for colored console output."""
 
-    if not path.exists():
-        path.touch()
+    COLORS = {
+        'DEBUG': DARK_GRAY,
+        'INFO': GREEN,
+        'WARNING': ORANGE,
+        'ERROR': RED,
+        'CRITICAL': PURPLE + BOLD,
+    }
+
+    def format(self, record):
+        orig_format = self._style._fmt
+
+        self._style._fmt = f"{self.COLORS.get(record.levelname, END)}%(levelname)s{END} - %(message)s"
+
+        result = logging.Formatter.format(self, record)
+
+        self._style._fmt = orig_format
+
+        return result
 
 
-class Logger:
+def setup_logger(
+    name,
+    level=logging.INFO
+) -> logging.Logger:
+    """Set up and configure a logger.
 
-    CRITICAL = 50
-    FATAL = CRITICAL
-    ERROR = 40
-    WARNING = 30
-    WARN = WARNING
-    INFO = 20
-    DEBUG = 10
-    NOTSET = 0
+    Args:
+        name (str): Logger name
+        level (int): Logging level
 
-    DEFAULT_LOG_PATH = './logs/log.log'
+    Returns:
+        logging.Logger: Configured logger
+    """
+    logger = logging.getLogger(name)
+    logger.setLevel(level)
 
-    def __init__(
-        self,
-        lvl: Union[int, str] = INFO,
-        filepath: str = DEFAULT_LOG_PATH,
-        encoding: str = 'utf-8',
-        terminal_level: Optional[Union[int, str]] = None,
-    ):
-        self.logging = logging
-        terminal_level = terminal_level if terminal_level else lvl
-        create_folder_if_not_exists(filepath)
-        file_handler = TimedRotatingFileHandler(
-            filename=filepath,
-            backupCount=3365,
-            encoding=encoding,
-            when='midnight',
-        )
-        file_handler.setLevel(cast(Union[int, str], lvl))
-        file_handler.setFormatter(
-            logging.Formatter(
-                '%(asctime)s - [%(filename)s:%(lineno)d] - %(levelname)s - %(message)s'
-            )
-        )
-        terminal_handler = logging.StreamHandler()
-        terminal_handler.setLevel(cast(Union[int, str], terminal_level or lvl))
-        self.logging.basicConfig(
-            level=cast(Union[int, str], terminal_level or lvl),
-            format='* %(levelname)-8s :%(message)s',
-            encoding=encoding,
-            handlers=[file_handler, terminal_handler],
-        )
+    if logger.handlers:
+        return logger
 
-    def log(self, msg, lvl: Union[int, str] = INFO):
-        level = (
-            lvl if isinstance(lvl, int) else getattr(logging, lvl)
-            if isinstance(lvl, str) and hasattr(logging, lvl) else self.INFO
-        )
-        return self.logging.log(level, msg)
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setFormatter(ColoredFormatter())
+    logger.addHandler(console_handler)
 
-    def debug(self, msg: str, *args):
-        return self.logging.debug(msg, *args)
+    file_format = logging.Formatter(
+        '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    )
+    file_handler = RotatingFileHandler(
+        LOG_FILE,
+        maxBytes=10*1024*1024,  # 10 MB
+        backupCount=5
+    )
+    file_handler.setFormatter(file_format)
+    logger.addHandler(file_handler)
 
-    def warn(self, msg: str, *args):
-        return self.logging.warning(msg, *args)
+    return logger
 
-    def warning(self, msg: str, *args):
-        return self.logging.warning(msg, *args)
 
-    def info(self, msg: str, *args):
-        return self.logging.info(msg, *args)
+def log_execution_time(func):
+    """Decorator to log function execution time."""
+    logger = setup_logger(f"{func.__module__}.timing")
 
-    def critical(self, msg: str, *args):
-        return self.logging.critical(msg, *args)
-
-    def error(self, msg: str, *args):
-        return self.logging.error(msg, *args)
-
-    def log_func(self, arg: str = ''):
-        def decorator(func: Callable) -> Any:
-            def wrapper(*args, **kwargs):
-                base_msg = (
-                    f'[{arg}.{func.__name__}]'
-                    if isinstance(arg, str)
-                    else f'[{func.__name__}]'
-                )
-                try:
-                    self.info(f'{base_msg} Started at: "{datetime.now()}"')
-                    self.info(
-                        f'{base_msg} Function arguments: {args=} {kwargs=}'
-                    )
-                    res = func(*args, **kwargs)
-                    self.info(f'{base_msg} Function result: {res!r}')
-                    self.info(f'{base_msg} Finished at: "{datetime.now()}"')
-                    return res
-                except Exception as er:
-                    self.error(f'{base_msg} Error details: {er}')
-                    raise er
-            return wrapper
-
-        if callable(arg):
-            return decorator(arg)
-        return decorator
+    def wrapper(*args, **kwargs):
+        start_time = time.time()
+        result = func(*args, **kwargs)
+        end_time = time.time()
+        execution_time = end_time - start_time
+        logger.debug(f"{func.__name__} executed in {execution_time:.4f} seconds")
+        return result
+    return wrapper

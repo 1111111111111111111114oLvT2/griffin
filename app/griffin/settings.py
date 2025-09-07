@@ -12,7 +12,6 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 from typing import Any, Dict
-from .logger import Logger
 from utils.env_var_fallback import get_env_var_with_fallback
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -124,7 +123,7 @@ AUTH_PASSWORD_VALIDATORS = [
 AUTH_USER_MODEL = 'members.Member'
 
 # Internationalization
-# https://docs.djangoproject.com/en/5.2/topics/i18n/
+# https://docs.djangoproject.com/en/5.2/topics/i18/
 
 LANGUAGE_CODE = 'en-us'
 
@@ -158,17 +157,9 @@ SUPER_USER = {
     )
 }
 
+# Application settings
 
-# Logging
-
-LOG_CONFIG: Dict[str, Any] = {
-    'lvl': get_env_var_with_fallback(
-        secret_name='GRIFFIN_LOGGING_LEVEL',
-        default_value='INFO'
-    ),
-    'filepath': get_env_var_with_fallback(
-        secret_name='GRIFFIN_LOGGING_PATH',
-        default_value='logs/app.log'
-    ),
-    'terminal_level': Logger.INFO
-}
+SIMPLE_SWAP_KEY = get_env_var_with_fallback(
+    secret_name='GRIFFIN_SIMPLE_SWAP_KEY',
+    default_value=''
+)
