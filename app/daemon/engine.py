@@ -186,6 +186,9 @@ class OperationEngine:
 
         signal = self._get_signal()
 
+        if signal == self.operation.latest_exchange_signal:
+            return
+
         if not signal == "hold":
             execution_id = self._execute_signal(signal)
 
