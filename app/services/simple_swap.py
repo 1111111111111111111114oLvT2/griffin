@@ -133,7 +133,7 @@ class SimpleSwapClient:
 
         Create a new exchange and returns its details
         """
-        pprint(self._headers)
+        # pprint(self._headers)
 
         _payload: dict = {
           "fixed": fixed,
