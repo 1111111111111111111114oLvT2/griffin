@@ -65,7 +65,7 @@ export class SolanaController {
         wallet: {
           privateKey: wallet.privateKey,
           publicKey: wallet.publicKey,
-          address: wallet.address.toBase58(),
+          address: wallet.address,
         },
       });
     } catch (err: any) {

@@ -44,7 +44,7 @@ class Wallet(models.Model):
     crypto = models.ForeignKey(Crypto, on_delete=models.CASCADE)
     base_balance = models.DecimalField(max_digits=20, decimal_places=8, default=0.0, null=True)
     current_balance = models.DecimalField(max_digits=20, decimal_places=8, default=0.0, null=True)
-    wallet_private_key_variable_name = models.CharField(max_length=256, blank=True, null=True)
+    wallet_json_variable_name = models.CharField(max_length=256, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

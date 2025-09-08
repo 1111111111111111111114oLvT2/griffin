@@ -161,6 +161,7 @@ SUPER_USER = {
     )
 }
 
+
 # Application settings
 
 SIMPLE_SWAP_KEY = get_env_var_with_fallback(
