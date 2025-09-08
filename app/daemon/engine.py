@@ -6,14 +6,13 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'griffin.settings')
 django.setup()
 
 from griffin import setup_logger
-from operation.models import Operation
+from operation.models import Operation, OperationLog
 from utils.env_var_fallback import get_env_var_with_fallback
 from services import SimpleSwapClient
 
 getcontext().prec = 28
 
 logger = setup_logger(__name__)
-
 
 class OperationEngine:
 
@@ -87,6 +86,18 @@ class OperationEngine:
         else:
             raise Exception(f"Failed to get balance: {req.text}")
 
+    def _log_exchange(self, pair: str, signal: str, public_id: str) -> None:
+        self.operation.latest_exchange_pair = pair
+        self.operation.latest_exchange_signal = signal
+        self.operation.latest_exchange_public_id = public_id
+        self.operation.latest_exchange_status = "waiting"
+        self.operation.save()
+
+        OperationLog.objects.create(
+            operation=self.operation,
+            message=f"Exchange {signal} {public_id} {pair}"
+        )
+
     def _execute_signal(self, signal: str, _amount: None | Decimal | float = None) -> dict | None:
         if signal == "buy":
             _parameters: dict = {
@@ -115,6 +126,7 @@ class OperationEngine:
                     exchange_addr=_exchange['addressFrom'],
                     amount=_amount
                 )
+                self._log_exchange(pair=self.stable_wallet_symbol, signal=signal, public_id=_exchange['publicId'])
         elif signal == "sell":
             if not _amount:
                 # remove 2% of the balance to pay fees on the main network
@@ -146,6 +158,7 @@ class OperationEngine:
                     exchange_addr=_exchange['addressFrom'],
                     amount=_amount
                 )
+                self._log_exchange(pair=self.volatile_wallet_symbol, signal=signal, public_id=_exchange['publicId'])
         else:
             raise ValueError("Invalid signal")
 
@@ -164,13 +177,17 @@ class OperationEngine:
             logger.error("Volatile Wallet balance is zero")
             return
 
-        # TODO: Implement the result['id'] check, before executing new transaction
+        if self.operation.latest_exchange_status != "finished" and self.operation.latest_exchange_id:  # ExchangeStatus.SUCCESS
+            result = self.simple_swap_client.get_exchange_by_id(self.operation.latest_exchange_id)
+
+            if not result["status"] == "finished":
+                logger.error("Exchange status isn't finished yet")
+                return
 
         signal = self._get_signal()
 
         if not signal == "hold":
-            self._execute_signal(signal)
-            # TODO: Save the result['id'] for future monitoring
+            execution_id = self._execute_signal(signal)
 
 
 if __name__ == '__main__':

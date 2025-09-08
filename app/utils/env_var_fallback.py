@@ -1,7 +1,6 @@
 from typing import Optional, Dict, Any
 import os
 import json
-from services import Boto3Client
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -37,6 +36,7 @@ def get_env_var_with_fallback(
 
     try:
         if _boto3_client is None:
+            from services import Boto3Client
             _boto3_client = Boto3Client()
 
         value = json.loads(_boto3_client.get_secret(secret_name=secret_name))

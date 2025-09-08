@@ -57,6 +57,10 @@ class Operation(models.Model):
     description = models.TextField()
     stable_wallet = models.ForeignKey(Wallet, on_delete=models.CASCADE, related_name='stable_operations')
     volatile_wallet = models.ForeignKey(Wallet, on_delete=models.CASCADE, related_name='volatile_operations')
+    latest_exchange_pair = models.CharField(max_length=256, blank=True, null=True)
+    latest_exchange_signal = models.CharField(max_length=256, blank=True, null=True)
+    latest_exchange_public_id = models.CharField(max_length=256, blank=True, null=True)
+    latest_exchange_status = models.CharField(max_length=256, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

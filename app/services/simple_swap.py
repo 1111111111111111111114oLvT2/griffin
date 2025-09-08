@@ -470,7 +470,7 @@ if __name__ == "__main__":
 
 
     ### get_exchange_by_id ### # q0cl22svcvidiu8r (receive sol), wr2spevvn1w8nrnr (receive usdt-sol)
-    # exchange = client.get_exchange_by_id("q0cl22svcvidiu8r")
+    exchange = client.get_exchange_by_id("q0cl22svcvidiu8r")
     # pprint(exchange)
     ### get_exchange_by_id ###
 

@@ -13,8 +13,28 @@ class WalletAdmin(admin.ModelAdmin):
 
 @admin.register(Operation)
 class OperationAdmin(admin.ModelAdmin):
-    list_display = ('name', 'stable_wallet', 'volatile_wallet', 'created_at', 'updated_at')
-    search_fields = ('name', 'stable_wallet', 'volatile_wallet', 'created_at', 'updated_at')
+    list_display = (
+        'name',
+        'stable_wallet',
+        'volatile_wallet',
+        'latest_exchange_pair',
+        'latest_exchange_signal',
+        'latest_exchange_public_id',
+        'latest_exchange_status',
+        'created_at',
+        'updated_at'
+    )
+    search_fields = (
+        'name',
+        'stable_wallet',
+        'volatile_wallet',
+        'latest_exchange_pair',
+        'latest_exchange_signal',
+        'latest_exchange_public_id',
+        'latest_exchange_status',
+        'created_at',
+        'updated_at'
+    )
 
 @admin.register(OperationLog)
 class OperationLogAdmin(admin.ModelAdmin):
