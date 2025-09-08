@@ -15,7 +15,7 @@ def get_env_var_with_fallback(
     default_value: Optional[
         str | bool | None
     ] = None
-) -> Optional[str | bool | None]:
+) -> Optional[str | bool]:
     """
     Obtém valor de variável de ambiente com fallback para AWS Secrets Manager.
     Primeiro verifica no cache, depois no .env e, se não encontrar, busca no AWS.
