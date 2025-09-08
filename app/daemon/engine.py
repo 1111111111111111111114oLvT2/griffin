@@ -170,7 +170,7 @@ class OperationEngine:
 
         if not signal == "hold":
             self._execute_signal(signal)
-            # TODO: Implement the result['id'] check, before executing new transaction
+            # TODO: Save the result['id'] for future monitoring
 
 
 if __name__ == '__main__':
