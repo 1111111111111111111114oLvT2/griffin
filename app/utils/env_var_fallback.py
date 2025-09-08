@@ -17,8 +17,8 @@ def get_env_var_with_fallback(
     ] = None
 ) -> Optional[str | bool]:
     """
-    Obtém valor de variável de ambiente com fallback para AWS Secrets Manager.
-    Primeiro verifica no cache, depois no .env e, se não encontrar, busca no AWS.
+    Gets environment variable value with fallback to AWS Secrets Manager.
+    First checks the cache, then the .env file, and if not found, retrieves it from AWS.
     """
     global _boto3_client, _env_cache
 
