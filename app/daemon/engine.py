@@ -160,7 +160,7 @@ class OperationEngine:
             logger.error("Volatile Wallet balance is zero")
             return
 
-        if self.operation.latest_exchange_status != "finished" and self.operation.latest_exchange_id:
+        if (self.operation.latest_exchange_status != "finished") and self.operation.latest_exchange_id:
             result = self.simple_swap_client.get_exchange_by_id(self.operation.latest_exchange_id)
 
             if not result["status"] == "finished":
