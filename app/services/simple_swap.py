@@ -129,17 +129,13 @@ class SimpleSwapClient:
         custom_fee: str | None = None
     ) -> dict | None:
         """
-        Create a new exchange
-
         Create a new exchange and returns its details
         """
-        # pprint(self._headers)
-
         _payload: dict = {
           "fixed": fixed,
           "tickerFrom": ticker_from,
           "tickerTo": ticker_to,
-          "amount": amount,
+          "amount": str(amount),
           "networkFrom": network_from,
           "networkTo": network_to,
           "reverse": reverse,
@@ -164,7 +160,6 @@ class SimpleSwapClient:
                 logger.error(res.json()["message"])
                 logger.error(f"Trace Id: {res.json()['traceId']}")
 
-            res.raise_for_status()
             result = res.json()["result"]
 
             logger.info(f"Public Id ...... {result['id']}")
@@ -181,13 +176,15 @@ class SimpleSwapClient:
 
     def get_exchange_by_id(
         self,
-        exchange_id: str
+        exchange_id: str | None
     ) -> dict:
         """
         Get exchange by ID
 
         Return information about a specific exchange
         """
+        if exchange_id is None:
+            return {"status": ""}
         try:
             res = requests.get(
                 url=f"{self.BASE_URL}/{self.VERSION}/exchanges/{exchange_id}",
@@ -470,7 +467,7 @@ if __name__ == "__main__":
 
 
     ### get_exchange_by_id ### # q0cl22svcvidiu8r (receive sol), wr2spevvn1w8nrnr (receive usdt-sol)
-    exchange = client.get_exchange_by_id("q0cl22svcvidiu8r")
+    exchange = client.get_exchange_by_id("umbsfu4apg64g5ni")
     # pprint(exchange)
     ### get_exchange_by_id ###
 
