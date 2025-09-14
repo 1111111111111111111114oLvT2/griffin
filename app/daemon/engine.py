@@ -47,7 +47,7 @@ class OperationEngine:
 
     def _get_signal(self) -> str:
         # TODO: Implement signal retrieval logic
-        return "buy"
+        return "sell"
 
     def _send(self, wallet_manager: WalletManager, exchange_addr: str, amount: int | str) -> None:
         _payload: dict = {
@@ -187,7 +187,9 @@ class OperationEngine:
             return
 
         if signal != "hold":
-            self._execute_signal(signal)
+            # self._execute_signal(signal)  # TEMPORARY STOPPED
+            self.stable_wallet_manager.refresh()
+            self.volatile_wallet_manager.refresh()
 
 
 if __name__ == '__main__':

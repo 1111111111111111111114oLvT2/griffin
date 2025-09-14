@@ -27,9 +27,11 @@ target
 .env
 Cargo.lock
 
-.vscode 
+.vscode
 node_modules
 
 # Python
 myenv/
 
+# Others
+logs/
