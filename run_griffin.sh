@@ -67,7 +67,7 @@ start_harpie() {
     cd "$SCRIPT_DIR/services/harpie"
     run_in_terminal "Harpie_Service" "cd '$SCRIPT_DIR/services/harpie' && npm start" "harpie.log"
 
-    echo -e "${CYAN}Harpie Service starting on http://127.0.0.1:8081/api-docs/${NC}"
+    echo -e "${CYAN}Harpie Service starting on http://127.0.0.1:8081/${NC}"
 }
 
 start_django() {
