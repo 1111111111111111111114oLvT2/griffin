@@ -74,13 +74,22 @@ start_django() {
     section "Starting Django Application"
 
     cd "$SCRIPT_DIR/app"
+    source myenv/bin/activate
+
+    if ! pip list | grep -q "gunicorn"; then
+        echo -e "${YELLOW}Gunicorn not found. Installing...${NC}"
+        pip install gunicorn
+    fi
 
     echo -e "${BLUE}Running database migrations...${NC}"
-    source myenv/bin/activate && python3 manage.py migrate
+    python3 manage.py migrate
 
-    run_in_terminal "Django_App" "cd '$SCRIPT_DIR/app' && source myenv/bin/activate && PYTHONUNBUFFERED=1 python3 manage.py runserver" "django.log"
+    echo -e "${BLUE}Collecting static files...${NC}"
+    python3 manage.py collectstatic --noinput
 
-    echo -e "${CYAN}Django Application starting on http://127.0.0.1:8000...${NC}"
+    run_in_terminal "Django_App" "cd '$SCRIPT_DIR/app' && source myenv/bin/activate && gunicorn griffin.wsgi --bind 127.0.0.1:8000 --log-file - --timeout 300" "django.log"
+
+    echo -e "${CYAN}Django Application starting with Gunicorn on http://127.0.0.1:8000...${NC}"
 }
 
 start_daemon() {
