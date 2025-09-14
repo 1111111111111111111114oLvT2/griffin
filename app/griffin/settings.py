@@ -106,6 +106,8 @@ else:
         default_value=''
     )
 
+    print(f"DATABASE_URL: {DATABASE_URL}")
+
     DATABASES = {
         'default': dj_database_url.config(
             default=str(DATABASE_URL),
