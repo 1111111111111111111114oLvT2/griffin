@@ -30,7 +30,6 @@ run_in_terminal() {
 
     mkdir -p "$SCRIPT_DIR/logs"
 
-    # Use gnome-terminal if available, otherwise fallback to xterm
     if command -v gnome-terminal &> /dev/null; then
         gnome-terminal --title="GRIFFIN: $title" -- bash -c "echo -e '\033]0;GRIFFIN: $title\007'; $command 2>&1 | tee '$SCRIPT_DIR/logs/$log_file'; exec bash"
     elif command -v xterm &> /dev/null; then
@@ -40,11 +39,9 @@ run_in_terminal() {
         bash -c "$command > '$SCRIPT_DIR/logs/$log_file' 2>&1" &
     fi
 
-    # Give some time for the terminal to start
     sleep 3
 }
 
-# Check if required commands exist
 check_requirements() {
     section "Checking Requirements"
 
@@ -77,7 +74,10 @@ start_django() {
     section "Starting Django Application"
 
     cd "$SCRIPT_DIR/app"
-    # Ensure we're using the virtual environment for Django with proper output handling
+
+    echo -e "${BLUE}Running database migrations...${NC}"
+    source myenv/bin/activate && python3 manage.py migrate
+
     run_in_terminal "Django_App" "cd '$SCRIPT_DIR/app' && source myenv/bin/activate && PYTHONUNBUFFERED=1 python3 manage.py runserver" "django.log"
 
     echo -e "${CYAN}Django Application starting on http://127.0.0.1:8000...${NC}"

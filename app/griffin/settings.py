@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 from typing import Any, Dict
+import dj_database_url
 from utils.env_var_fallback import get_env_var_with_fallback
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -98,6 +99,27 @@ DATABASES = {
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+
+if ENVIRONMENT == 'local':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
+else:
+    DATABASE_URL = get_env_var_with_fallback(
+        secret_name='GRIFFIN_DATABASE_URL',
+        default_value=''
+    )
+
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=str(DATABASE_URL),
+            conn_max_age=600,
+            conn_health_checks=True
+        )
+    }
 
 
 # Password validation
