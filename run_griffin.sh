@@ -87,7 +87,7 @@ start_django() {
     echo -e "${BLUE}Collecting static files...${NC}"
     python3 manage.py collectstatic --noinput
 
-    run_in_terminal "Django_App" "cd '$SCRIPT_DIR/app' && source myenv/bin/activate && gunicorn griffin.wsgi --bind 127.0.0.1:8000 --log-file - --timeout 300" "django.log"
+    run_in_terminal "Django_App" "cd '$SCRIPT_DIR/app' && source myenv/bin/activate && gunicorn griffin.wsgi --bind 127.0.0.1:8000" "django.log"
 
     echo -e "${CYAN}Django Application starting with Gunicorn on http://127.0.0.1:8000...${NC}"
 }
