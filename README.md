@@ -87,7 +87,7 @@ To be written
 
 ```bash
 # Clone repository (private)
-git clone git@github.com:denzylegacy/griffin.git
+git clone git@github.com:0x2fycy3/griffin.git
 
 # Build core components
 cd griffin/core
@@ -97,6 +97,40 @@ cargo build --release
 npm install  # for wallet interface
 pip install -r requirements.txt  # for analysis engine
 ```
+
+## Running the Project
+
+Griffin consists of multiple services that work together. We've included shell scripts to easily start and stop all components.
+
+### Starting All Services
+
+```bash
+# Make the script executable (first time only)
+chmod +x run_griffin.sh
+
+# Run all Griffin services
+./run_griffin.sh
+```
+
+This will start:
+- Griffin Gateway (Rust) with proper logging http://127.0.0.1:3000
+- Harpie Service (Node.js) on http://127.0.0.1:8081
+- Django Application http://127.0.0.1:8000
+- Main Daemon with the Python virtual environment
+
+Each service will run in its own terminal window, and logs will be saved to the `logs` directory for troubleshooting.
+
+### Stopping All Services
+
+```bash
+# Make the script executable (first time only)
+chmod +x stop_griffin.sh
+
+# Stop all Griffin services
+./stop_griffin.sh
+```
+
+The stop script will gracefully terminate all running Griffin services, including those running on specific ports and background processes. It will also attempt to close any terminal windows opened by the start script if you have wmctrl or xdotool installed (`sudo apt install wmctrl` or `sudo apt install xdotool`).
 
 ## Development Team/Core Contributors
 
