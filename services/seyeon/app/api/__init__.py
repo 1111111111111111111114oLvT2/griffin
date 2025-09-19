@@ -11,11 +11,14 @@ api_bp = Blueprint('api', __name__, url_prefix='/api')
 api = Api(
     api_bp,
     version="1.0",
-    title="Seyeon API",
-    description="A simple API to manage Market Analysis",
+    title="Seyeon Trading Strategy API",
+    description="API para análise de mercado e sinais de trading automatizado",
     doc="/swagger",
 )
 
 # Import and register namespaces
-from .routes.posts import ns as posts_ns
-api.add_namespace(posts_ns)
+from .routes.signals import ns as signals_ns
+from .routes.debug import ns as debug_ns
+
+api.add_namespace(signals_ns)
+api.add_namespace(debug_ns)

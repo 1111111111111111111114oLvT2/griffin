@@ -1,144 +1,206 @@
-# Blog API
+# Seyeon Trading Strategy API
 
-A RESTful API for managing market analysis, built with Flask and flask-restx.
+API para análise de mercado com **análise técnica** baseada em médias móveis para sinais de trading precisos.
 
-## Project Structure
+## 🎯 Visão Geral
 
-This project follows a well-organized, modular structure:
+O Seyeon é uma API RESTful para análise de mercado de criptomoedas que implementa estratégias de trading baseadas em análise técnica. A arquitetura modular permite fácil extensão com novas estratégias (V1, V2, etc.).
+
+## 📁 Estrutura do Projeto
 
 ```
-seyeon-api/
-├── app/                    # Main application package
-│   ├── api/                # API module
-│   │   ├── models/         # Data models
-│   │   └── routes/         # API endpoints
-│   ├── services/           # API services
-│   └── settings/           # Configuration settings
-├── tests/                  # Test directory
-├── requirements.txt        # Project dependencies
-├── main.py                 # Application entry point
-└── README.md               # Project documentation
+seyeon/
+├── app/                           # Pacote principal da aplicação
+│   ├── api/                       # Módulo da API
+│   │   ├── models/                # Modelos de dados (signal.py)
+│   │   └── routes/                # Endpoints da API
+│   │       ├── signals.py         # Rotas de sinais de trading
+│   │       └── debug.py           # Rotas de debug e teste
+│   ├── services/                  # Serviços da aplicação
+│   │   ├── strategies/             # Estratégias de trading organizadas por versão
+│   │   │   ├── v1/                # Estratégia V1 - Moving Average
+│   │   │   │   ├── moving_average_strategy.py
+│   │   │   │   └── README.md
+│   │   │   ├── README.md          # Documentação das estratégias
+│   │   │   └── USAGE_EXAMPLES.md  # Exemplos de uso
+│   │   ├── config_service.py      # Gerenciamento de configurações
+│   │   ├── data_service.py        # Serviço de dados (CryptoCompare)
+│   │   ├── logging_service.py    # Sistema de logging
+│   │   ├── strategy_factory.py   # Factory para criar estratégias
+│   │   └── trading_strategy.py    # Interface unificada
+│   └── settings/                  # Configurações
+│       ├── config.py              # Configurações da aplicação
+│       └── logger.py              # Configuração de logging
+├── logs/                          # Arquivos de log (gerados automaticamente)
+├── API_README.md                  # Documentação detalhada da API
+├── requirements.txt               # Dependências do projeto
+└── main.py                        # Ponto de entrada da aplicação
 ```
 
-## Features
+## 🚀 Funcionalidades
 
-- RESTful API for seyeon market analysis implementation (CRUD operations)
-- Swagger documentation
-- Modular project structure
-- Comprehensive test suite
+- **📊 Análise Técnica**: Estratégias baseadas em médias móveis
+- **🎯 Sinais de Trading**: BUY, SELL, HOLD com gestão de risco
+- **🔄 Arquitetura Modular**: Fácil adição de novas estratégias (V1, V2, etc.)
+- **📈 Múltiplas Moedas**: Suporte a SOL, BTC, ETH, SUI, ADA, DOT, MATIC, AVAX, LINK
+- **🛡️ Gestão de Risco**: Stop loss e trailing stop automáticos
+- **📚 Documentação Swagger**: Interface interativa da API
+- **🔍 Endpoints de Debug**: Ferramentas para teste e monitoramento
 
-## Installation
+## ⚙️ Instalação
 
-1. Navigate to the project directory:
+1. **Navegue para o diretório do projeto:**
    ```bash
-   cd seyeon
+   cd services/seyeon
    ```
 
-2. Create and activate a virtual environment (one is already created as "myenv"):
+2. **Ative o ambiente virtual:**
    ```bash
-   # If using the existing virtual environment:
-   source myenv/bin/activate  # On Windows: myenv\Scripts\activate
-
-   # Or create a new one:
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
+   source myenv/bin/activate  # Linux/Mac
+   # ou
+   myenv\Scripts\activate    # Windows
    ```
 
-3. Install dependencies:
+3. **Instale as dependências:**
    ```bash
    pip install -r requirements.txt
    ```
 
-## Running the Application
+## 🏃‍♂️ Executando a Aplicação
 
-Start the development server:
-
+**Inicie o servidor de desenvolvimento:**
 ```bash
 python main.py
 ```
 
-The API will be available at http://localhost:5000 or http://127.0.0.1:5000
+A API estará disponível em: http://localhost:5000
 
-For development and debugging, you can also run:
+**Para desenvolvimento com debug:**
 ```bash
 export FLASK_APP=main.py
 export FLASK_DEBUG=1
 flask run
 ```
 
-## API Endpoints
+## 📊 Endpoints Principais
 
-| Method | URL | Description |
-|--------|-----|-------------|
-| GET | `/api/posts/` | Get all posts |
-| POST | `/api/posts/` | Create a new post |
-| GET | `/api/posts/<id>` | Get a specific post |
-| PUT | `/api/posts/<id>` | Update a post |
-| DELETE | `/api/posts/<id>` | Delete a post |
+| Método | URL | Descrição |
+|--------|-----|-----------|
+| GET | `/api/signals/current?coin=SOL` | Obter sinal atual de trading |
+| GET | `/api/signals/status` | Status da estratégia e posições |
+| GET | `/api/debug/raw-data` | Dados brutos do CryptoCompare |
+| GET | `/api/debug/test-connection` | Testar conexão com APIs |
+| GET | `/api/swagger` | Documentação interativa |
 
-## API Documentation (Swagger)
-
-This project uses Swagger to provide interactive API documentation.
-
-To access the Swagger UI:
-1. Start the application as described above
-2. Open your browser and navigate to: http://127.0.0.1:5000/api/swagger
-
-The Swagger interface allows you to:
-- View all available endpoints
-- See required parameters and response formats
-- Test API endpoints directly from the browser
-- Download API specifications in various formats
-
-## Running Tests
-
-Execute the test suite:
+## 🎯 Exemplo de Uso
 
 ```bash
-# Run all tests
-pytest
+# Obter sinal para Solana
+curl "http://localhost:5000/api/signals/current?coin=SOL"
 
-# Run with verbose output
-pytest -v
+# Obter sinal para Bitcoin
+curl "http://localhost:5000/api/signals/current?coin=BTC"
 
-# Run a specific test file
-pytest tests/test_api.py
+# Verificar status da estratégia
+curl "http://localhost:5000/api/signals/status"
 ```
 
-## Data Model
-
-Posts are stored in memory using the following structure:
-
-```python
+**Resposta típica:**
+```json
 {
-    "id": int,
-    "title": str,
-    "description": str
+  "signal": "BUY",
+  "reason": "Preço abaixo de 95% da MA",
+  "current_price": 95.30,
+  "ma_value": 103.67,
+  "ma_threshold": 98.49,
+  "analysis_type": "technical_only",
+  "sentiment_enabled": false
 }
 ```
 
-## Contributing
+## 🔧 Configuração
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature-name`
-3. Commit your changes: `git commit -m 'Add feature'`
-4. Push to the branch: `git push origin feature-name`
-5. Submit a pull request
+### Variáveis de Ambiente
 
-## License
+```bash
+# Estratégia (padrão: v1)
+STRATEGY_VERSION=v1
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+# Parâmetros da estratégia
+MA_WINDOW=7
+BUY_THRESHOLD=0.95
+STOP_LOSS_PERCENT=0.25
+TRAILING_STOP_PERCENT=0.091
 
-## Project Structure Explanation
+# Dados (CryptoCompare)
+COIN_ID=SOL
+VS_CURRENCY=USD
+DATA_DAYS=30
+CRYPTOCOMPARE_KEY=your_api_key_here
 
-The project follows a modular design pattern:
+# Logging
+LOGGING_LEVEL=INFO
+LOGGING_PATH=logs/app.log
+```
 
-- **app/**: Main application package
-  - **__init__.py**: Initializes the Flask application using the factory pattern
-  - **config.py**: Contains different configuration classes for various environments
-  - **api/**: API module
-    - **__init__.py**: Initializes the API and Blueprint
-    - **models/**: Data models and business logic
-    - **routes/**: API endpoints and request handling
+### Como Obter API Key
 
-This structure separates concerns, making the codebase maintainable, testable, and scalable.
+1. **CryptoCompare**: [https://cryptocompare.com/cryptopian/api-keys](https://cryptocompare.com/cryptopian/api-keys)
+
+## 📚 Documentação
+
+- **API Detalhada**: [API_README.md](API_README.md)
+- **Estratégias**: [app/services/strategies/README.md](app/services/strategies/README.md)
+- **Exemplos de Uso**: [app/services/strategies/USAGE_EXAMPLES.md](app/services/strategies/USAGE_EXAMPLES.md)
+- **Swagger UI**: http://localhost:5000/api/swagger
+
+## 🏗️ Arquitetura
+
+### Estratégias de Trading
+
+O sistema usa o padrão **Factory** para gerenciar diferentes versões de estratégias:
+
+```python
+from app.services.trading_strategy import TradingStrategy
+
+# Usar V1 (padrão)
+strategy = TradingStrategy("v1")
+
+# Quando V2 estiver implementada
+strategy = TradingStrategy("v2")
+```
+
+### Estrutura Modular
+
+- **Interface Unificada**: `TradingStrategy` funciona com qualquer versão
+- **Factory Pattern**: Criação dinâmica de estratégias
+- **Separação por Versão**: Cada estratégia em sua própria pasta
+- **Extensibilidade**: Fácil adição de novas estratégias
+
+## 🔍 Monitoramento
+
+- **Logs**: Salvos em `logs/` com rotação automática
+- **Health Check**: `GET /health`
+- **Debug Endpoints**: Ferramentas de teste e diagnóstico
+- **Status da Estratégia**: Monitoramento de posições e trades
+
+## 🤝 Contribuindo
+
+1. Fork o repositório
+2. Crie uma branch: `git checkout -b feature/nova-estrategia`
+3. Implemente sua estratégia em `app/services/strategies/v2/`
+4. Adicione testes e documentação
+5. Commit: `git commit -m 'Add V2 strategy'`
+6. Push: `git push origin feature/nova-estrategia`
+7. Abra um Pull Request
+
+## 📄 Licença
+
+Este projeto está licenciado sob a Licença MIT - veja o arquivo [LICENSE](LICENSE) para detalhes.
+
+## 🆘 Suporte
+
+Para dúvidas ou problemas:
+- Consulte a [documentação da API](API_README.md)
+- Verifique os [exemplos de uso](app/services/strategies/USAGE_EXAMPLES.md)
+- Use os endpoints de debug para diagnóstico
