@@ -56,7 +56,7 @@ start_gateway() {
     section "Starting Griffin Gateway"
 
     cd "$SCRIPT_DIR"
-    run_in_terminal "Griffin_Gateway" "cd '$SCRIPT_DIR' && RUST_LOG=info cargo run --bin griffin-gateway" "gateway.log"
+    run_in_terminal "Griffin_Gateway" "cd '$SCRIPT_DIR' && RUST_LOG=info ./crates/griffin_gateway/release/griffin-gateway" "gateway.log"
 
     echo -e "${CYAN}Griffin Gateway starting...${NC}"
 }
