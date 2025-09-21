@@ -76,9 +76,9 @@ stop_by_pattern() {
 main() {
     section "Stopping Griffin Services"
 
-    stop_by_port 8000 "Django Application"
+    # stop_by_port 8000 "Django Application"
 
-    stop_by_pattern "python3 manage.py runserver" "Django Application"
+    # stop_by_pattern "python3 manage.py runserver" "Django Application"
 
     stop_by_port 8081 "Harpie Service"
 
@@ -96,7 +96,7 @@ main() {
     SERVICE_TITLES=(
         "Griffin Gateway" "gateway" "griffin-gateway"
         "Harpie Service" "harpie" "npm start"
-        "Django App" "manage.py" "runserver"
+        # "Django App" "manage.py" "runserver"
         "Griffin Daemon" "daemon" "python3 -m daemon"
     )
 
