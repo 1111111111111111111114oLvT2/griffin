@@ -70,27 +70,27 @@ start_harpie() {
     echo -e "${CYAN}Harpie Service starting on http://127.0.0.1:8081/${NC}"
 }
 
-start_django() {
-    section "Starting Django Application"
+# start_django() {
+#     section "Starting Django Application"
 
-    cd "$SCRIPT_DIR/app"
-    source myenv/bin/activate
+#     cd "$SCRIPT_DIR/app"
+#     source myenv/bin/activate
 
-    if ! pip list | grep -q "gunicorn"; then
-        echo -e "${YELLOW}Gunicorn not found. Installing...${NC}"
-        pip install gunicorn
-    fi
+#     if ! pip list | grep -q "gunicorn"; then
+#         echo -e "${YELLOW}Gunicorn not found. Installing...${NC}"
+#         pip install gunicorn
+#     fi
 
-    echo -e "${BLUE}Running database migrations...${NC}"
-    python3 manage.py migrate
+#     echo -e "${BLUE}Running database migrations...${NC}"
+#     python3 manage.py migrate
 
-    echo -e "${BLUE}Collecting static files...${NC}"
-    python3 manage.py collectstatic --noinput
+#     echo -e "${BLUE}Collecting static files...${NC}"
+#     python3 manage.py collectstatic --noinput
 
-    run_in_terminal "Django_App" "cd '$SCRIPT_DIR/app' && source myenv/bin/activate && gunicorn griffin.wsgi --bind 127.0.0.1:8000" "django.log"
+#     run_in_terminal "Django_App" "cd '$SCRIPT_DIR/app' && source myenv/bin/activate && gunicorn griffin.wsgi --bind 127.0.0.1:8000" "django.log"
 
-    echo -e "${CYAN}Django Application starting with Gunicorn on http://127.0.0.1:8000...${NC}"
-}
+#     echo -e "${CYAN}Django Application starting with Gunicorn on http://127.0.0.1:8000...${NC}"
+# }
 
 start_daemon() {
     section "Starting Main Daemon"
@@ -123,9 +123,9 @@ main() {
     echo -e "${YELLOW}Waiting 10 seconds for Harpie Service to initialize...${NC}"
     sleep 10
 
-    start_django
-    echo -e "${YELLOW}Waiting 10 seconds for Django to initialize...${NC}"
-    sleep 10
+    # start_django
+    # echo -e "${YELLOW}Waiting 10 seconds for Django to initialize...${NC}"
+    # sleep 10
 
     start_daemon
 

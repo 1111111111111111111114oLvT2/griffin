@@ -50,7 +50,7 @@ def main():
             while True:
                 for operation in operations:
                     try:
-                        engine = OperationEngine(operation, interval=args.interval)
+                        engine = OperationEngine(operation=operation, interval=args.interval)
                         engine.execute()
                     except Exception as e:
                         logger.error(f"Error executing operation '{operation.name}': {e}")
