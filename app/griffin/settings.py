@@ -167,7 +167,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 # Default superuser
-SUPER_USER = {
+GRIFFIN_SUPER_USER = {
     'email': get_env_var_with_fallback(
         secret_name='GRIFFIN_SUPER_USER_EMAIL',
         default_value=''
@@ -181,7 +181,17 @@ SUPER_USER = {
 
 # Application settings
 
-SIMPLE_SWAP_KEY = get_env_var_with_fallback(
-    secret_name='GRIFFIN_SIMPLE_SWAP_KEY',
+GRIFFIN_GATEWAY_URL = get_env_var_with_fallback(
+    secret_name='GRIFFIN_GATEWAY_URL',
+    default_value=''
+)
+
+GRIFFIN_SIMPLESWAP_KEY = get_env_var_with_fallback(
+    secret_name='GRIFFIN_SIMPLESWAP_KEY',
+    default_value=''
+)
+
+GRIFFIN_CRYPTO_COMPARE_KEY = get_env_var_with_fallback(
+    secret_name='GRIFFIN_CRYPTO_COMPARE_KEY',
     default_value=''
 )

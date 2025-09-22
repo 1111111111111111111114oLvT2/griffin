@@ -13,6 +13,7 @@ django.setup()
 from griffin import setup_logger
 from operation.models import Operation, OperationLog
 from services import SimpleSwapClient
+from services.trading_strategy import TradingStrategy
 from .wallet import WalletManager
 
 getcontext().prec = 28
@@ -46,8 +47,22 @@ class OperationEngine:
         self.simple_swap_client = SimpleSwapClient()
 
     def _get_signal(self) -> str:
-        # TODO: Implement signal retrieval logic
-        return "sell"
+        """
+        Get trading signal from strategy service
+
+        Returns:
+            Signal as string: "buy", "sell", or "hold"
+        """
+        try:
+            strategy = TradingStrategy()
+            signal_data = strategy.get_current_signal()
+            signal = signal_data.get('signal', 'HOLD').lower()
+
+            logger.info(f"Trading signal received: {signal} - {signal_data.get('reason', 'No reason')}")
+            return signal
+        except Exception as e:
+            logger.error(f"Error getting trading signal: {str(e)}")
+            return "hold"  # Default to hold on error
 
     def _send(self, wallet_manager: WalletManager, exchange_addr: str, amount: int | str) -> None:
         _payload: dict = {

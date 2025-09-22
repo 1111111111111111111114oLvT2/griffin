@@ -1,0 +1,37 @@
+import requests, json
+from griffin import setup_logger, GRIFFIN_GATEWAY_URL
+
+logger = setup_logger(__name__)
+
+
+class PublicIPFetcher:
+    def __init__(self) -> None:
+        self.gateway_url: str = str(GRIFFIN_GATEWAY_URL)
+        self.ipify_base_url: str = "https://api.ipify.org?format=json"
+
+    def get_public_ip(self) -> str | None:
+        try:
+            payload = {
+                "url": self.ipify_base_url,
+                "method": "GET",
+                "proxy_type": "tor"
+              }
+            response = requests.post(self.gateway_url, json=payload)
+
+            if response.ok:
+                return (
+                    json.loads(response.json().get("body", None))
+                ).get("ip", None)
+            else:
+                logger.error(f"Error getting IP: {response.status_code} {response.text}")
+        except requests.RequestException as e:
+            logger.error(f"Error getting IP: {e}")
+
+
+if __name__ == "__main__":
+    # RUST_LOG=info ./crates/griffin_gateway/release/griffin-gateway
+
+    ip_fetcher = PublicIPFetcher()
+    client_ip = ip_fetcher.get_public_ip()
+
+    logger.info(f"Your public IP is: {client_ip}")

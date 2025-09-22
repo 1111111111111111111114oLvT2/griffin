@@ -1,11 +1,11 @@
 # Reach out to the SimpleSwap API at https://api.simpleswap.io/
 
 import requests
-from pprint import pprint
-from griffin import setup_logger, SIMPLE_SWAP_KEY
-from .ipify import PublicIPFetcher
+from griffin import setup_logger, GRIFFIN_SIMPLESWAP_KEY
+from .ipify_client import PublicIPFetcher
 
 logger = setup_logger(__name__)
+
 
 class SimpleSwapClient:
 
@@ -16,7 +16,7 @@ class SimpleSwapClient:
     def __init__(self) -> None:
         self._headers: dict = {
             'Content-Type': 'application/json',
-            'x-api-key': SIMPLE_SWAP_KEY,
+            'x-api-key': GRIFFIN_SIMPLESWAP_KEY,
             'x-user-agent': 'SimpleSwapClient/1.0',
             'x-client-ip': PublicIPFetcher().get_public_ip(),
             'x-user-language': 'en-US',
