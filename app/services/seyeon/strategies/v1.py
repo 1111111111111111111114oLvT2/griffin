@@ -27,15 +27,16 @@ class V1MovingAverageStrategy:
         'trailing_stop_percent': 0.091  # 9.1% trailing stop
     }
 
-    def __init__(self, ticker: str, days: int = 30) -> None:
+    def __init__(self, ticker: str, histo_data: pd.DataFrame | None = None, days: int = 30) -> None:
         """Initialize the Moving Average Strategy.
 
         Args:
             ticker (str): The cryptocurrency ticker symbol.
+            histo_data (pd.DataFrame | None): DataFrame containing historical price data.
             days (int, optional): The number of historical days to retrieve. Defaults to 30.
         """
         self.ticker = ticker
-        self.historical_df: pd.DataFrame = CryptocompareClient(
+        self.histo_data: pd.DataFrame = histo_data if histo_data else CryptocompareClient(
             ).get_historical_data(crypto_symbol=self.ticker, days=days)
 
         self.buy_threshold = self.STRATEGY_PARAMS['buy_threshold']  # Buy when price is below 95% of MA
@@ -58,7 +59,7 @@ class V1MovingAverageStrategy:
         Returns:
             pd.DataFrame: DataFrame containing the calculated indicators.
         """
-        df = self.historical_df.copy()
+        df = self.histo_data.copy()
         df['ma5'] = df['price'].rolling(window=5).mean()
         df['ma7'] = df['price'].rolling(window=7).mean()
         df['ma25'] = df['price'].rolling(window=25).mean()
