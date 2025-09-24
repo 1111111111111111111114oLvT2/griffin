@@ -154,6 +154,7 @@ class CryptocompareClient:
 
 
 if __name__ == "__main__":
+    # griffin$ RUST_LOG=info cargo run --bin griffin-gateway
     client = CryptocompareClient()
     # print(client.get_historical_data(crypto_symbol="SOL"))
     _ = client.get_current_price(crypto_symbol="SOL")

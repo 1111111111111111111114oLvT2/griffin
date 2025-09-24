@@ -13,7 +13,7 @@ django.setup()
 from griffin import setup_logger
 from operation.models import Operation, OperationLog
 from services import SimpleSwapClient
-from services.trading_strategy import TradingStrategy
+from services.seyeon import V1MovingAverageStrategy
 from .wallet import WalletManager
 
 getcontext().prec = 28
@@ -30,11 +30,9 @@ class OperationEngine:
         operation: Operation,
         interval: int = 300
     ) -> None:
-        # OperationEngine
         self.operation = operation
         self.interval = interval
 
-        # Initialize wallet managers
         self.stable_wallet_manager = WalletManager(
             operation.stable_wallet
         ).initialize()
@@ -43,8 +41,11 @@ class OperationEngine:
             operation.volatile_wallet
         ).initialize()
 
-        # SimpleSwapClient
         self.simple_swap_client = SimpleSwapClient()
+
+        self.strategy = V1MovingAverageStrategy(
+            ticker=self.volatile_wallet_manager.ticker
+        )
 
     def _get_signal(self) -> str:
         """
@@ -54,9 +55,10 @@ class OperationEngine:
             Signal as string: "buy", "sell", or "hold"
         """
         try:
-            strategy = TradingStrategy()
-            signal_data = strategy.get_current_signal()
-            signal = signal_data.get('signal', 'HOLD').lower()
+            signal_data = self.strategy.signal(
+                position=self.operation.latest_exchange_signal
+            )
+            signal = signal_data.get('signal', 'hold').lower()
 
             logger.info(f"Trading signal received: {signal} - {signal_data.get('reason', 'No reason')}")
             return signal
