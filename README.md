@@ -19,7 +19,7 @@ Griffin is a sophisticated trading system designed to enable anonymous, cross-ch
 | Role                | Assets                          |
 |---------------------|---------------------------------|
 | Profit Anchor       | USDT (Solana, TRC20)            |
-| Volatile Targets    | SOL, SUI, DOT                   |
+| Volatile Targets    | SOL, SUI, DOT, etc...           |
 | Value Reserve       | Bitcoin (On-chain settlement)   |
 
 ## Key Features
@@ -37,10 +37,10 @@ Griffin is a sophisticated trading system designed to enable anonymous, cross-ch
 
 | Component        | Technology |
 |------------------|------------|
-| griffin (Core System)                                  | Python     |
+| web app (Django Operational Settings App)              | Python     |
+| daemon (Core Process)                                  | Python     |
 | griffin gateway (Privacy Layer - Tor, Mullvad VPN)     | Rust       |
 | harpie (Wallet Interface/OKX wallet SKD)               | TypeScript |
-| nami (Multi-chain liquidity aggregation - SimpleSwap)  | Python     |
 | seyeon (Market Analysis)                               | Python     |
 
 ## Simplified System Workflow Example
