@@ -19,24 +19,21 @@ from utils.env_var_fallback import get_env_var_with_fallback
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 ADMIN_SLUG = get_env_var_with_fallback(
-    secret_name='GRIFFIN_ADMIN_SLUG',
-    default_value='admin'
+    secret_name="GRIFFIN_ADMIN_SLUG", default_value="admin"
 )
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 ENVIRONMENT = get_env_var_with_fallback(
-    secret_name='GRIFFIN_ENVIRONMENT',
-    default_value='production'
+    secret_name="GRIFFIN_ENVIRONMENT", default_value="production"
 )
 
-print(f'⚠  ENVIRONMENT: {ENVIRONMENT}')
+print(f"⚠  ENVIRONMENT: {ENVIRONMENT}")
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = get_env_var_with_fallback(
-    secret_name='GRIFFIN_SECRET_KEY',
-    default_value=''
+    secret_name="GRIFFIN_SECRET_KEY", default_value=""
 )
 
 # SECURITY WARNING: don't run with debug turned on in production!
@@ -46,73 +43,67 @@ ALLOWED_HOSTS = ["*"]
 
 # Application definition
 
-APPLICATION_APPS = [
-    'members',
-    'operation'
-]
+APPLICATION_APPS = ["members", "operation"]
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
 ] + APPLICATION_APPS
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = 'griffin.urls'
+ROOT_URLCONF = "griffin.urls"
 
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'templates'],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
             ],
         },
     },
 ]
 
-WSGI_APPLICATION = 'griffin.wsgi.application'
+WSGI_APPLICATION = "griffin.wsgi.application"
 
 
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-if ENVIRONMENT == 'local':
+if ENVIRONMENT == "local":
     DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
         }
     }
 else:
     DATABASE_URL = get_env_var_with_fallback(
-        secret_name='GRIFFIN_DATABASE_URL',
-        default_value=''
+        secret_name="GRIFFIN_DATABASE_URL", default_value=""
     )
 
     print(f"DATABASE_URL: {str(DATABASE_URL)[:5]}...")
 
     DATABASES = {
-        'default': dj_database_url.config(
-            default=str(DATABASE_URL),
-            conn_max_age=600,
-            conn_health_checks=True
+        "default": dj_database_url.config(
+            default=str(DATABASE_URL), conn_max_age=600, conn_health_checks=True
         )
     }
 
@@ -122,29 +113,29 @@ else:
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 ]
 
 
 # Custom user model
-AUTH_USER_MODEL = 'members.Member'
+AUTH_USER_MODEL = "members.Member"
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = "en-us"
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = "UTC"
 
 USE_I18N = True
 
@@ -154,44 +145,39 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
-STATIC_URL = 'static/'
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [
-    BASE_DIR / 'static',
+    BASE_DIR / "static",
 ]
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
 # Default superuser
 GRIFFIN_SUPER_USER = {
-    'email': get_env_var_with_fallback(
-        secret_name='GRIFFIN_SUPER_USER_EMAIL',
-        default_value=''
+    "email": get_env_var_with_fallback(
+        secret_name="GRIFFIN_SUPER_USER_EMAIL", default_value=""
     ),
-    'password': get_env_var_with_fallback(
-        secret_name='GRIFFIN_SUPER_USER_PASSWORD',
-        default_value=''
-    )
+    "password": get_env_var_with_fallback(
+        secret_name="GRIFFIN_SUPER_USER_PASSWORD", default_value=""
+    ),
 }
 
 
 # Application settings
 
 GRIFFIN_GATEWAY_URL = get_env_var_with_fallback(
-    secret_name='GRIFFIN_GATEWAY_URL',
-    default_value=''
+    secret_name="GRIFFIN_GATEWAY_URL", default_value=""
 )
 
 GRIFFIN_SIMPLESWAP_KEY = get_env_var_with_fallback(
-    secret_name='GRIFFIN_SIMPLESWAP_KEY',
-    default_value=''
+    secret_name="GRIFFIN_SIMPLESWAP_KEY", default_value=""
 )
 
 GRIFFIN_CRYPTO_COMPARE_KEY = get_env_var_with_fallback(
-    secret_name='GRIFFIN_CRYPTO_COMPARE_KEY',
-    default_value=''
+    secret_name="GRIFFIN_CRYPTO_COMPARE_KEY", default_value=""
 )

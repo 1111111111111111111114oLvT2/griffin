@@ -7,7 +7,7 @@ from decimal import Decimal, getcontext
 from typing import Optional
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'griffin.settings')
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "griffin.settings")
 django.setup()
 
 from griffin import setup_logger
@@ -23,23 +23,20 @@ logger = setup_logger(__name__)
 
 class OperationEngine:
     """OperationEngine is a class to manage operations"""
+
     HARPIE_API_URL: str = "http://127.0.0.1:8081/api"
 
-    def __init__(
-        self,
-        operation: Operation,
-        interval: int = 300
-    ) -> None:
+    def __init__(self, operation: Operation, interval: int = 300) -> None:
         self.operation = operation
         self.interval = interval
 
-        self.stable_wallet_manager = WalletManager(
-            operation.stable_wallet
-        ).initialize()
+        self.stable_wallet_manager = WalletManager(operation.stable_wallet).initialize()
 
         self.volatile_wallet_manager = WalletManager(
             operation.volatile_wallet
         ).initialize()
+
+        self.cold_wallet_manager = WalletManager(operation.cold_wallet).initialize()
 
         self.simple_swap_client = SimpleSwapClient()
 
@@ -58,27 +55,30 @@ class OperationEngine:
             signal_data = self.strategy.signal(
                 position=self.operation.latest_exchange_signal
             )
-            signal = signal_data.get('signal', 'hold').lower()
+            signal = signal_data.get("signal", "hold").lower()
 
-            logger.info(f"Trading signal received: {signal} - {signal_data.get('reason', 'No reason')}")
+            logger.info(
+                f"Trading signal received: {signal} - {signal_data.get('reason', 'No reason')}"
+            )
             return signal
         except Exception as e:
             logger.error(f"Error getting trading signal: {str(e)}")
             return "hold"  # Default to hold on error
 
-    def _send(self, wallet_manager: WalletManager, exchange_addr: str, amount: int | str) -> None:
-        _payload: dict = {
-            "toAddress": exchange_addr,
-            "amount": amount
-        }
+    def _send(
+        self, wallet_manager: WalletManager, exchange_addr: str, amount: int | str
+    ) -> None:
+        _payload: dict = {"toAddress": exchange_addr, "amount": amount}
 
         req = requests.post(
             url=self.HARPIE_API_URL + f"/{wallet_manager.ticker}/send",
-            params={'privKey': wallet_manager.credentials["privateKey"]},
-            json=_payload
+            params={"privKey": wallet_manager.credentials["privateKey"]},
+            json=_payload,
         )
         if req.ok:
-            logger.info(f"Transaction successful. Updating {wallet_manager.symbol} wallet balance!")
+            logger.info(
+                f"Transaction successful. Updating {wallet_manager.symbol} wallet balance!"
+            )
             wallet_manager.refresh()
             return req.json()
         else:
@@ -94,12 +94,14 @@ class OperationEngine:
         try:
             OperationLog.objects.create(
                 operation=self.operation,
-                message=f"Exchange {signal} {public_id} {pair}"
+                message=f"Exchange {signal} {public_id} {pair}",
             )
         except Exception as e:
             logger.error(f"Error creating operation log: {str(e)}")
 
-    def _execute_signal(self, signal: str, _amount: Optional[Decimal] = None) -> Optional[dict]:
+    def _execute_signal(
+        self, signal: str, _amount: Optional[Decimal] = None
+    ) -> Optional[dict]:
         if signal == "buy":
             _amount = self.stable_wallet_manager.balance if _amount == None else _amount
             # _amount = _amount - (_amount * Decimal("0.1"))
@@ -112,24 +114,30 @@ class OperationEngine:
                 "amount": int(_amount),
                 "address_to": self.volatile_wallet_manager.credentials["address"],
                 "extra_id_to": self.volatile_wallet_manager.credentials["address"],
-                "user_refund_address": self.stable_wallet_manager.credentials["address"],
-                "user_refund_extra_id": self.stable_wallet_manager.credentials["address"],
+                "user_refund_address": self.stable_wallet_manager.credentials[
+                    "address"
+                ],
+                "user_refund_extra_id": self.stable_wallet_manager.credentials[
+                    "address"
+                ],
             }
 
             # _exchange_check = self.simple_swap_client.check_exchange(**_parameters)
-            _exchange: Optional[dict] = self.simple_swap_client.create_new_exchange(**_parameters)
+            _exchange: Optional[dict] = self.simple_swap_client.create_new_exchange(
+                **_parameters
+            )
 
             if _exchange:
                 logger.info("Exchange created successfully")
                 self._send(
                     wallet_manager=self.stable_wallet_manager,
-                    exchange_addr=_exchange['addressFrom'],
-                    amount=int(_amount)
+                    exchange_addr=_exchange["addressFrom"],
+                    amount=int(_amount),
                 )
                 self._log_exchange(
                     pair=f"{self.stable_wallet_manager.symbol}/{self.volatile_wallet_manager.symbol}",
                     signal=signal,
-                    public_id=_exchange['id']
+                    public_id=_exchange["id"],
                 )
                 return _exchange
 
@@ -146,24 +154,30 @@ class OperationEngine:
                 "amount": str(_amount),
                 "address_to": self.stable_wallet_manager.credentials["address"],
                 "extra_id_to": self.stable_wallet_manager.credentials["address"],
-                "user_refund_address": self.volatile_wallet_manager.credentials["address"],
-                "user_refund_extra_id": self.volatile_wallet_manager.credentials["address"],
+                "user_refund_address": self.volatile_wallet_manager.credentials[
+                    "address"
+                ],
+                "user_refund_extra_id": self.volatile_wallet_manager.credentials[
+                    "address"
+                ],
             }
 
             # _exchange_check = self.simple_swap_client.check_exchange(**_parameters)
-            _exchange: Optional[dict] = self.simple_swap_client.create_new_exchange(**_parameters)
+            _exchange: Optional[dict] = self.simple_swap_client.create_new_exchange(
+                **_parameters
+            )
 
             if _exchange:
                 logger.info("Exchange created successfully")
                 self._send(
                     wallet_manager=self.volatile_wallet_manager,
-                    exchange_addr=_exchange['addressFrom'],
-                    amount=str(_amount)
+                    exchange_addr=_exchange["addressFrom"],
+                    amount=str(_amount),
                 )
                 self._log_exchange(
                     pair=f"{self.volatile_wallet_manager.symbol}/{self.stable_wallet_manager.symbol}",
                     signal=signal,
-                    public_id=_exchange['id']
+                    public_id=_exchange["id"],
                 )
                 return _exchange
 
@@ -171,22 +185,83 @@ class OperationEngine:
             raise ValueError("Invalid signal")
         return None
 
+    def take_profit(self) -> Optional[dict]:
+        if self.stable_wallet_manager.balance >= (
+            self.stable_wallet_manager.base_balance * 3
+        ):
+            logger.info("Taking profit")
+
+            _amount = int(self.stable_wallet_manager.balance / 3)
+
+            _parameters: dict = {
+                "ticker_from": self.stable_wallet_manager.ticker,
+                "network_from": self.stable_wallet_manager.network,
+                "ticker_to": self.cold_wallet_manager.ticker,
+                "network_to": self.cold_wallet_manager.network,
+                "amount": _amount,
+                "address_to": self.cold_wallet_manager.credentials["address"],
+                "extra_id_to": self.cold_wallet_manager.credentials["address"],
+                "user_refund_address": self.stable_wallet_manager.credentials[
+                    "address"
+                ],
+                "user_refund_extra_id": self.stable_wallet_manager.credentials[
+                    "address"
+                ],
+            }
+
+            # _exchange_check = self.simple_swap_client.check_exchange(**_parameters)
+            _exchange: Optional[dict] = self.simple_swap_client.create_new_exchange(
+                **_parameters
+            )
+
+            if _exchange:
+                logger.info("Exchange created successfully")
+                self._send(
+                    wallet_manager=self.stable_wallet_manager,
+                    exchange_addr=_exchange["addressFrom"],
+                    amount=int(_amount),
+                )
+                self._log_exchange(
+                    pair=f"{self.stable_wallet_manager.symbol}/{self.volatile_wallet_manager.symbol}",
+                    signal="securing_profits",
+                    public_id=_exchange["id"],
+                )
+
+                self.stable_wallet_manager.refresh()
+
+                self.stable_wallet_manager.base_balance = (
+                    self.stable_wallet_manager.balance
+                )
+                return _exchange
+
     def execute(self) -> None:
         logger.info("Executing operation: %s", self.operation.name)
 
-        logger.info(f"Stable Wallet balance ({self.stable_wallet_manager.symbol}): {self.stable_wallet_manager.balance}")
-        logger.info(f"Volatile Wallet balance ({self.volatile_wallet_manager.symbol}): {self.volatile_wallet_manager.balance}")
+        logger.info(
+            f"Stable Wallet balance ({self.stable_wallet_manager.symbol}): {self.stable_wallet_manager.balance}"
+        )
+        logger.info(
+            f"Volatile Wallet balance ({self.volatile_wallet_manager.symbol}): {self.volatile_wallet_manager.balance}"
+        )
 
         if not self.stable_wallet_manager.balance:
-            logger.error(f"Stable Wallet ({self.stable_wallet_manager.symbol}) balance is zero")
+            logger.error(
+                f"Stable Wallet ({self.stable_wallet_manager.symbol}) balance is zero"
+            )
             return
 
         if not self.volatile_wallet_manager.balance:
-            logger.error(f"Volatile Wallet ({self.volatile_wallet_manager.symbol}) balance is zero")
+            logger.error(
+                f"Volatile Wallet ({self.volatile_wallet_manager.symbol}) balance is zero"
+            )
             return
 
-        if (self.operation.latest_exchange_status != "finished") and self.operation.latest_exchange_public_id:
-            result = self.simple_swap_client.get_exchange_by_id(self.operation.latest_exchange_public_id)
+        if (
+            self.operation.latest_exchange_status != "finished"
+        ) and self.operation.latest_exchange_public_id:
+            result = self.simple_swap_client.get_exchange_by_id(
+                self.operation.latest_exchange_public_id
+            )
 
             self.operation.latest_exchange_status = result["status"]
             self.operation.save()
@@ -208,8 +283,10 @@ class OperationEngine:
             self.stable_wallet_manager.refresh()
             self.volatile_wallet_manager.refresh()
 
+        self.take_profit()
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     logger.info("Daemon started")
 
     try:

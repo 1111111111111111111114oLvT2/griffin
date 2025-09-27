@@ -14,6 +14,7 @@ logger = setup_logger(__name__)
 @dataclass
 class WalletInfo:
     """Represents wallet information with strong typing"""
+
     symbol: str
     balance: Decimal
     credentials: Dict
@@ -35,7 +36,7 @@ class WalletManager:
         self.wallet_model = wallet_model
         self._wallet_info: Optional[WalletInfo] = None
 
-    def initialize(self) -> 'WalletManager':
+    def initialize(self) -> "WalletManager":
         """Initialize wallet information"""
         credentials = self._import_wallet_credentials()
         balance = self._get_balance()
@@ -45,7 +46,7 @@ class WalletManager:
             symbol=symbol,
             balance=balance,
             credentials=credentials,
-            model=self.wallet_model
+            model=self.wallet_model,
         )
         return self
 
@@ -70,7 +71,7 @@ class WalletManager:
         """Import wallet credentials from environment variables"""
         raw = get_env_var_with_fallback(
             secret_name=str(self.wallet_model.wallet_json_variable_name),
-            default_value=''
+            default_value="",
         )
         return json.loads(str(raw))
 
@@ -90,12 +91,12 @@ class WalletManager:
         if response.status_code == 200:
             balance_data = response.json()
 
-            if 'balances' in balance_data and ticker in balance_data['balances']:
-                balance = Decimal(str(balance_data['balances'][ticker]))
+            if "balances" in balance_data and ticker in balance_data["balances"]:
+                balance = Decimal(str(balance_data["balances"][ticker]))
             elif ticker in balance_data:
                 balance = Decimal(str(balance_data[ticker]))
-            elif 'balance' in balance_data:
-                balance = Decimal(str(balance_data['balance']))
+            elif "balance" in balance_data:
+                balance = Decimal(str(balance_data["balance"]))
             else:
                 return Decimal(str(self.wallet_model.current_balance or 0))
 
@@ -130,7 +131,7 @@ class WalletManager:
         """Get wallet ticker"""
         return self.info.ticker
 
-    def refresh(self) -> 'WalletManager':
+    def refresh(self) -> "WalletManager":
         """Refresh wallet information including balance"""
         self.update_balance()
         return self

@@ -14,16 +14,16 @@ class PublicIPFetcher:
             payload = {
                 "url": self.ipify_base_url,
                 "method": "GET",
-                "proxy_type": "tor"
-              }
+                "proxy_type": "mullvad",
+            }
             response = requests.post(self.gateway_url, json=payload)
 
             if response.ok:
-                return (
-                    json.loads(response.json().get("body", None))
-                ).get("ip", None)
+                return (json.loads(response.json().get("body", None))).get("ip", None)
             else:
-                logger.error(f"Error getting IP: {response.status_code} {response.text}")
+                logger.error(
+                    f"Error getting IP: {response.status_code} {response.text}"
+                )
         except requests.RequestException as e:
             logger.error(f"Error getting IP: {e}")
 

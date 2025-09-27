@@ -8,16 +8,13 @@ from botocore.exceptions import ClientError
 
 class Boto3Client:
     def __init__(
-        self,
-        region_name: str = "us-east-1",
-        service_name: str = "secretsmanager"
+        self, region_name: str = "us-east-1", service_name: str = "secretsmanager"
     ) -> None:
         self.region_name = region_name
         self.service_name = service_name
         session = boto3.session.Session()
         self.client = session.client(
-            service_name=self.service_name,
-            region_name=self.region_name
+            service_name=self.service_name, region_name=self.region_name
         )
 
     def get_secret(
@@ -33,7 +30,7 @@ class Boto3Client:
             # https://docs.aws.amazon.com/secretsmanager/latest/apireference/API_GetSecretValue.html
             raise error
 
-        return get_secret_value_response['SecretString']
+        return get_secret_value_response["SecretString"]
 
 
 if __name__ == "__main__":
