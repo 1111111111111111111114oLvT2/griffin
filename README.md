@@ -134,24 +134,29 @@ The stop script will gracefully terminate all running Griffin services, includin
 
 ## Development Team/Core Contributors
 
-- **[denzylegacy](https://github.com/denzylegacy)**
-  *Responsibilities*:
-  - Core Architecture (Rust system design)
+- [@0x2fycy3](https://github.com/denzylegacy)
+  Responsibilities:
+  - Core Architecture
   - Market analysis algorithms
   - SimpleSwap API integration
   - Anonymity layer & proxy configuration
 
-- **[ggsantoss](https://github.com/ggsantoss)**
-  *Responsibilities*:
+- [@ry-diffusion](https://github.com/ry-diffusion)
+  Responsibilities:
+  - Core Architecture
+  - Architecture Review
+  - Anonymity layer & proxy configuration
+  
+- [@ggsantoss](https://github.com/ggsantoss)
+  Responsibilities:
   - OKX Web3 Wallet SDK integration
   - Multi-chain wallet security
 
-- **[Levi-de-Souza-Cavalcanti-Dev](https://github.com/Levi-de-Souza-Cavalcanti-Dev)**
-  *Responsibilities*:
-  - Market Analysis Strategy & Software developer
+- [@Levi-de-Souza-Cavalcanti-Dev](https://github.com/Levi-de-Souza-Cavalcanti-Dev)
+  Responsibilities:
+  - Market Analysis Strategy Developer
 
-- **William**
-  *Responsibilities*:
+
   - Market Analysis consultant
 ---
 
