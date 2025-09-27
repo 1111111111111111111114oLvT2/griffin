@@ -132,28 +132,26 @@ chmod +x stop_griffin.sh
 
 The stop script will gracefully terminate all running Griffin services, including those running on specific ports and background processes. It will also attempt to close any terminal windows opened by the start script if you have wmctrl or xdotool installed (`sudo apt install wmctrl` or `sudo apt install xdotool`).
 
-## Development Team/Core Contributors
+## Development Team / Core Contributors
 
-- [@0x2fycy3](https://github.com/denzylegacy)
-  - Core Architecture
-  - Market analysis algorithms
-  - SimpleSwap API integration
-  - Anonymity layer & proxy configuration
+- [**@0x2fycy3**](https://github.com/0x2fycy3)  
+  - **Lead Architecture & Strategy**  
+  - Market analysis algorithms  
+  - SimpleSwap API integration  
+  - Anonymity layer & proxy implementation
 
-- [@ry-diffusion](https://github.com/ry-diffusion)
-  - Core Architecture
-  - Architecture Review
-  - Anonymity layer & proxy configuration
-  
-- [@ggsantoss](https://github.com/ggsantoss)
-  - OKX Web3 Wallet SDK integration
-  - Multi-chain wallet security
+- [**@ry-diffusion**](https://github.com/ry-diffusion)  
+  - **System Architecture & Review**  
+  - Core infrastructure design  
+  - Anonymity layer & proxy implementation
 
-- [@Levi-de-Souza-Cavalcanti-Dev](https://github.com/Levi-de-Souza-Cavalcanti-Dev)
-  - Market Analysis Strategy Developer
+- [**@ggsantoss**](https://github.com/ggsantoss)  
+  - OKX Web3 Wallet SDK integration  
+  - Multi-chain wallet security  
 
+- [**@Levi-de-Souza-Cavalcanti-Dev**](https://github.com/Levi-de-Souza-Cavalcanti-Dev)  
+  - Market Analysis Strategy Developer  
 
-  - Market Analysis consultant
 ---
 
 **Disclaimer**: All trade decisions made by this system are made autonomously based on market conditions.
