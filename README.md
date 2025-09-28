@@ -19,7 +19,7 @@ Griffin is a sophisticated trading system designed to enable anonymous, cross-ch
 | Role                | Assets                          |
 |---------------------|---------------------------------|
 | Profit Anchor       | USDT (Solana, TRC20)            |
-| Volatile Targets    | SOL, SUI, DOT                   |
+| Volatile Targets    | SOL, SUI, DOT, etc...           |
 | Value Reserve       | Bitcoin (On-chain settlement)   |
 
 ## Key Features
@@ -37,10 +37,10 @@ Griffin is a sophisticated trading system designed to enable anonymous, cross-ch
 
 | Component        | Technology |
 |------------------|------------|
-| griffin (Core System)                                  | Python     |
+| web app (Django Operational Settings App)              | Python     |
+| daemon (Core Process)                                  | Python     |
 | griffin gateway (Privacy Layer - Tor, Mullvad VPN)     | Rust       |
 | harpie (Wallet Interface/OKX wallet SKD)               | TypeScript |
-| nami (Multi-chain liquidity aggregation - SimpleSwap)  | Python     |
 | seyeon (Market Analysis)                               | Python     |
 
 ## Simplified System Workflow Example
@@ -132,27 +132,26 @@ chmod +x stop_griffin.sh
 
 The stop script will gracefully terminate all running Griffin services, including those running on specific ports and background processes. It will also attempt to close any terminal windows opened by the start script if you have wmctrl or xdotool installed (`sudo apt install wmctrl` or `sudo apt install xdotool`).
 
-## Development Team/Core Contributors
+## Development Team / Core Contributors
 
-- **[denzylegacy](https://github.com/denzylegacy)**
-  *Responsibilities*:
-  - Core Architecture (Rust system design)
-  - Market analysis algorithms
-  - SimpleSwap API integration
-  - Anonymity layer & proxy configuration
+- [**@0x2fycy3**](https://github.com/0x2fycy3)  
+  - **Lead Architecture & Strategy**  
+  - Market analysis algorithms  
+  - SimpleSwap API integration  
+  - Anonymity layer & proxy implementation
 
-- **[ggsantoss](https://github.com/ggsantoss)**
-  *Responsibilities*:
-  - OKX Web3 Wallet SDK integration
-  - Multi-chain wallet security
+- [**@ry-diffusion**](https://github.com/ry-diffusion)  
+  - **System Architecture & Review**  
+  - Core infrastructure design  
+  - Anonymity layer & proxy implementation
 
-- **[Levi-de-Souza-Cavalcanti-Dev](https://github.com/Levi-de-Souza-Cavalcanti-Dev)**
-  *Responsibilities*:
-  - Market Analysis Strategy & Software developer
+- [**@ggsantoss**](https://github.com/ggsantoss)  
+  - OKX Web3 Wallet SDK integration  
+  - Multi-chain wallet security  
 
-- **William**
-  *Responsibilities*:
-  - Market Analysis consultant
+- [**@Levi-de-Souza-Cavalcanti-Dev**](https://github.com/Levi-de-Souza-Cavalcanti-Dev)  
+  - Market Analysis Strategy Developer  
+
 ---
 
 **Disclaimer**: All trade decisions made by this system are made autonomously based on market conditions.
