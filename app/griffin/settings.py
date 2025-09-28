@@ -83,6 +83,7 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "griffin.wsgi.application"
 
+ASGI_APPLICATION = "griffin.asgi.application"
 
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases

@@ -4,7 +4,7 @@ from typing import Dict, Optional
 import json
 import requests
 
-from griffin import setup_logger
+from griffin.logger import setup_logger
 from operation.models import Wallet as WalletModel
 from utils.env_var_fallback import get_env_var_with_fallback
 

@@ -10,7 +10,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "griffin.settings")
 django.setup()
 
-from griffin import setup_logger
+from griffin.logger import setup_logger
 from operation.models import Operation, OperationLog
 from services import SimpleSwapClient
 from services.seyeon import V1MovingAverageStrategy

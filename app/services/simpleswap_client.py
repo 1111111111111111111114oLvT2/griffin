@@ -1,7 +1,8 @@
 # Reach out to the SimpleSwap API at https://api.simpleswap.io/
 
 import requests
-from griffin import setup_logger, GRIFFIN_SIMPLESWAP_KEY
+from griffin.logger import setup_logger
+from griffin.settings import GRIFFIN_SIMPLESWAP_KEY
 from .ipify_client import PublicIPFetcher
 
 logger = setup_logger(__name__)

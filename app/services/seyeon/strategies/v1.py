@@ -7,7 +7,7 @@ import pandas as pd
 from datetime import datetime
 from typing import Any, Dict
 
-from griffin import setup_logger
+from griffin.logger import setup_logger
 from services.cryptocompare_client import CryptocompareClient
 
 logger = setup_logger(__name__)
@@ -28,23 +28,18 @@ class V1MovingAverageStrategy:
     }
 
     def __init__(
-        self, ticker: str, histo_data: pd.DataFrame | None = None, days: int = 30
+        self,
+        ticker: str | None = None,
+        days: int = 30,
     ) -> None:
         """Initialize the Moving Average Strategy.
 
         Args:
             ticker (str): The cryptocurrency ticker symbol.
-            histo_data (pd.DataFrame | None): DataFrame containing historical price data.
             days (int, optional): The number of historical days to retrieve. Defaults to 30.
         """
-        self.ticker = ticker
-        self.histo_data: pd.DataFrame = (
-            histo_data
-            if histo_data
-            else CryptocompareClient().get_historical_data(
-                crypto_symbol=self.ticker, days=days
-            )
-        )
+        self.ticker: str | None = ticker
+        self.histo_data: pd.DataFrame | None = None
 
         self.buy_threshold = self.STRATEGY_PARAMS[
             "buy_threshold"
@@ -60,8 +55,8 @@ class V1MovingAverageStrategy:
         self.trades_history = []
         self.last_signal = "hold"
         self.last_analysis_date = None
+        self.indicators_df: pd.DataFrame | None = None
 
-        self.indicators_df: pd.DataFrame = self.calculate_indicators()
         # logger.info(self.indicators_df.tail(3).to_string())
 
         logger.info("Moving Average Strategy initialized")
@@ -72,13 +67,18 @@ class V1MovingAverageStrategy:
         Returns:
             pd.DataFrame: DataFrame containing the calculated indicators.
         """
+        if self.histo_data is None:
+            raise ValueError("Historical data is not available")
+
         df = self.histo_data.copy()
         df["ma5"] = df["price"].rolling(window=5).mean()
         df["ma7"] = df["price"].rolling(window=7).mean()
         df["ma25"] = df["price"].rolling(window=25).mean()
         return df
 
-    def signal(self, position: str = None) -> Dict[str, Any]:
+    def signal(
+        self, position: str | None = None, histo_data: pd.DataFrame | None = None
+    ) -> Dict[str, Any]:
         """Get trading signal based on current market conditions.
 
         Args:
@@ -87,6 +87,20 @@ class V1MovingAverageStrategy:
         Returns:
             Dict[str, Any]: A dictionary containing the trading signal and other relevant information.
         """
+        if position:
+            self.position = position
+
+        if histo_data is None:
+            self.histo_data = (
+                CryptocompareClient().get_historical_data(
+                    crypto_symbol=self.ticker, days=self.days
+                )
+                if self.ticker and histo_data is None
+                else histo_data
+            )
+
+        self.indicators_df = self.calculate_indicators()
+
         self.position = position if position else self.position
         latest_data = self.indicators_df.iloc[-1]
         current_price = latest_data["price"]
@@ -99,8 +113,10 @@ class V1MovingAverageStrategy:
                 "reason": "Insufficient data",
                 "current_price": current_price,
                 "ma_value": None,
+                "ma_threshold": None,
                 "position": None,
                 "analysis_date": datetime.now().isoformat(),
+                "strategy_params": None,
             }
 
         if self.position:

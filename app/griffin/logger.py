@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
 """
@@ -14,6 +13,7 @@ import logging
 from pathlib import Path
 from logging.handlers import RotatingFileHandler
 from datetime import datetime
+from .settings import ENVIRONMENT
 
 # ANSI escape sequences for colors
 BLACK = "\033[0;30m"
@@ -41,27 +41,32 @@ NEGATIVE = "\033[7m"
 CROSSED = "\033[9m"
 END = "\033[0m"
 
-LOG_DIR = Path(__file__).parent.parent / "logs"
-os.makedirs(LOG_DIR, exist_ok=True)
-
-LOG_FILE = LOG_DIR / f"griffin_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
+if ENVIRONMENT == "production":
+    LOG_FILE = "/var/app/current/logs/app.log"
+    LOG_DIR = Path(__file__).parent.parent / "logs"
+else:
+    LOG_DIR = Path(__file__).parent.parent / "logs"
+    os.makedirs(LOG_DIR, exist_ok=True)
+    LOG_FILE = LOG_DIR / f"griffin_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
 
 
 class ColoredFormatter(logging.Formatter):
     """Custom formatter for colored console output."""
 
     COLORS = {
-        'DEBUG': DARK_GRAY,
-        'INFO': GREEN,
-        'WARNING': ORANGE,
-        'ERROR': RED,
-        'CRITICAL': PURPLE + BOLD,
+        "DEBUG": DARK_GRAY,
+        "INFO": GREEN,
+        "WARNING": ORANGE,
+        "ERROR": RED,
+        "CRITICAL": PURPLE + BOLD,
     }
 
     def format(self, record):
         orig_format = self._style._fmt
 
-        self._style._fmt = f"{self.COLORS.get(record.levelname, END)}%(levelname)s{END} - %(message)s"
+        self._style._fmt = (
+            f"{self.COLORS.get(record.levelname, END)}%(levelname)s{END} - %(message)s"
+        )
 
         result = logging.Formatter.format(self, record)
 
@@ -70,10 +75,7 @@ class ColoredFormatter(logging.Formatter):
         return result
 
 
-def setup_logger(
-    name,
-    level=logging.INFO
-) -> logging.Logger:
+def setup_logger(name, level=logging.INFO) -> logging.Logger:
     """Set up and configure a logger.
 
     Args:
@@ -94,12 +96,12 @@ def setup_logger(
     logger.addHandler(console_handler)
 
     file_format = logging.Formatter(
-        '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+        "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     )
     file_handler = RotatingFileHandler(
         LOG_FILE,
-        maxBytes=10*1024*1024,  # 10 MB
-        backupCount=5
+        maxBytes=10 * 1024 * 1024,  # 10 MB
+        backupCount=5,
     )
     file_handler.setFormatter(file_format)
     logger.addHandler(file_handler)
@@ -118,4 +120,5 @@ def log_execution_time(func):
         execution_time = end_time - start_time
         logger.debug(f"{func.__name__} executed in {execution_time:.4f} seconds")
         return result
+
     return wrapper

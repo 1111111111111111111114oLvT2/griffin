@@ -1,5 +1,6 @@
 import requests, json
-from griffin import setup_logger, GRIFFIN_GATEWAY_URL
+from griffin.logger import setup_logger
+from griffin.settings import GRIFFIN_GATEWAY_URL
 
 logger = setup_logger(__name__)
 

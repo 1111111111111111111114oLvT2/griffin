@@ -8,7 +8,8 @@ from datetime import datetime, timezone
 from typing import Any
 from dataclasses import dataclass
 
-from griffin import setup_logger, GRIFFIN_GATEWAY_URL, GRIFFIN_CRYPTO_COMPARE_KEY
+from griffin.logger import setup_logger
+from griffin.settings import GRIFFIN_GATEWAY_URL, GRIFFIN_CRYPTO_COMPARE_KEY
 
 logger = setup_logger(__name__)
 
@@ -41,7 +42,9 @@ class CryptocompareClient:
             "Authorization": f"Apikey {self.crypto_compare_key}"
         }
 
-    def get_historical_data(self, crypto_symbol: str, days: int = 2000) -> pd.DataFrame:
+    def get_historical_data(
+        self, crypto_symbol: str | None, days: int = 2000
+    ) -> pd.DataFrame:
         """
         Fetch historical price data using CryptoCompare API
 
@@ -53,6 +56,9 @@ class CryptocompareClient:
             DataFrame with columns: timestamp, datetime, price, high, low, open, volumefrom, volumeto
         """
         try:
+            if crypto_symbol is None:
+                raise ValueError("crypto_symbol cannot be None")
+
             logger.info(f"Fetching historical data for {crypto_symbol} - {days} days")
 
             payload = {
