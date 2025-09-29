@@ -11,7 +11,6 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 from pathlib import Path
-from typing import Any, Dict
 import dj_database_url
 from utils.env_var_fallback import get_env_var_with_fallback
 
@@ -47,12 +46,13 @@ if ENVIRONMENT == "local":
         "127.0.0.1",
     ]
 elif ENVIRONMENT == "production":
-    DEBUG = False
+    DEBUG = False  # pyright: ignore[reportConstantRedefinition]
 
-    ALLOWED_HOSTS = [
+    ALLOWED_HOSTS = [  # pyright: ignore[reportConstantRedefinition]
         "griffinapp.xyz",
         "awseb-e-paeviamcdi-stack-awsebrdsdatabase-l3chrxyjantu.c0d468u6g3qf.us-east-1.rds.amazonaws.com",
         "*",  # Permite qualquer host (para casos emergenciais em produção)
+        # Ryster: não é recomendado usar '*' em produção por questões de segurança (ideal é ter outra forma de recovery)
     ]
 
     SESSION_COOKIE_NAME = "ICID"
@@ -160,7 +160,7 @@ else:
         secret_name="GRIFFIN_DATABASE_URL", default_value=""
     )
 
-    DATABASES = {
+    DATABASES = {  # pyright: ignore[reportConstantRedefinition]
         "default": dj_database_url.config(
             default=str(DATABASE_URL), conn_max_age=600, conn_health_checks=True
         )

@@ -13,7 +13,7 @@ import logging
 from pathlib import Path
 from logging.handlers import RotatingFileHandler
 from datetime import datetime
-import os
+from typing import Any, Callable, Final, override
 
 # ANSI escape sequences for colors
 BLACK = "\033[0;30m"
@@ -48,15 +48,16 @@ if ENVIRONMENT == "production":
     LOG_FILE = "/var/app/current/logs/app.log"
     LOG_DIR = Path(__file__).parent.parent / "logs"
 else:
-    LOG_DIR = Path(__file__).parent.parent / "logs"
+    # idk why but pyright think LOG_DIR and LOG_FILE are redefined
+    LOG_DIR = Path(__file__).parent.parent / "logs"  # pyright: ignore[reportConstantRedefinition]
     os.makedirs(LOG_DIR, exist_ok=True)
-    LOG_FILE = LOG_DIR / f"griffin_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
+    LOG_FILE = LOG_DIR / f"griffin_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"  # pyright: ignore[reportConstantRedefinition]
 
 
 class ColoredFormatter(logging.Formatter):
     """Custom formatter for colored console output."""
 
-    COLORS = {
+    COLORS: Final[dict[str, str]] = {
         "DEBUG": DARK_GRAY,
         "INFO": GREEN,
         "WARNING": ORANGE,
@@ -64,7 +65,8 @@ class ColoredFormatter(logging.Formatter):
         "CRITICAL": PURPLE + BOLD,
     }
 
-    def format(self, record):
+    @override
+    def format(self, record: logging.LogRecord):
         orig_format = self._style._fmt
 
         self._style._fmt = (
@@ -78,7 +80,7 @@ class ColoredFormatter(logging.Formatter):
         return result
 
 
-def setup_logger(name, level=logging.INFO) -> logging.Logger:
+def setup_logger(name: str, level: int=logging.INFO) -> logging.Logger:
     """Set up and configure a logger.
 
     Args:
@@ -112,11 +114,11 @@ def setup_logger(name, level=logging.INFO) -> logging.Logger:
     return logger
 
 
-def log_execution_time(func):
+def log_execution_time[R](func: Callable[..., R]) -> Callable[..., R]:
     """Decorator to log function execution time."""
     logger = setup_logger(f"{func.__module__}.timing")
 
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any):  # pyright: ignore[reportExplicitAny, reportAny]
         start_time = time.time()
         result = func(*args, **kwargs)
         end_time = time.time()

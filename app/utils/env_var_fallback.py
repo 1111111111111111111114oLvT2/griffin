@@ -1,19 +1,18 @@
-from typing import Optional, Dict, Any
 import os
 import json
 from dotenv import load_dotenv
 
-load_dotenv()
+_ = load_dotenv()
 
 
-_env_cache: Dict[str, Any] = {}
+_env_cache: dict[str, str | bool | None] = {}
 
 _boto3_client = None
 
 
 def get_env_var_with_fallback(
-    secret_name: str = "", default_value: Optional[str | bool | None] = None
-) -> Optional[str | bool]:
+    secret_name: str = "", default_value: str | bool | None = None
+) -> str | bool | None:
     """
     Gets environment variable value with fallback to AWS Secrets Manager.
     First checks the cache, then the .env file, and if not found, retrieves it from AWS.
@@ -38,10 +37,10 @@ def get_env_var_with_fallback(
 
             _boto3_client = Boto3Client()
 
-        value = json.loads(_boto3_client.get_secret(secret_name=secret_name))
-        result = value.get(secret_name, default_value)
+        value = json.loads(_boto3_client.get_secret(secret_name=secret_name))  # pyright: ignore[reportAny]
+        result = value.get(secret_name, default_value)  # pyright: ignore[reportAny]
         _env_cache[secret_name] = result
-        return result
+        return result  # pyright: ignore[reportAny]
     except Exception as error:
         print(f"Error retrieving secret {secret_name}: {error}")
         _env_cache[secret_name] = default_value
