@@ -1,4 +1,5 @@
 # Reach out to the SimpleSwap API at https://api.simpleswap.io/
+# TODO(ry-diffusion): correct type this
 
 import requests
 from griffin.logger import setup_logger
@@ -14,9 +15,9 @@ class SimpleSwapClient:
     RATE_LIMIT: int = 50  # // 50 requests per 10 seconds
 
     def __init__(self) -> None:
-        self._headers: dict = {
+        self._headers: dict[str, str | None]= {
             "Content-Type": "application/json",
-            "x-api-key": GRIFFIN_SIMPLESWAP_KEY,
+            "x-api-key": str(GRIFFIN_SIMPLESWAP_KEY),
             "x-user-agent": "SimpleSwapClient/1.0",
             "x-client-ip": PublicIPFetcher().get_public_ip(),
             "x-user-language": "en-US",
@@ -24,7 +25,7 @@ class SimpleSwapClient:
             "x-device-os": "Linux x86_64",
         }
 
-    def get_all_currencies(self) -> dict:
+    def get_all_currencies(self) -> dict[str, str]:
         """
         Get all currencies
 

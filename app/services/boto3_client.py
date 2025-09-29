@@ -10,17 +10,21 @@ class Boto3Client:
     def __init__(
         self, region_name: str = "us-east-1", service_name: str = "secretsmanager"
     ) -> None:
-        self.region_name = region_name
-        self.service_name = service_name
+        self.region_name: str = region_name
+        self.service_name: str = service_name
+
+        # WHY we dont use default session? ie configuring from aws
+        # ref: https://boto3.amazonaws.com/v1/documentation/api/latest/guide/quickstart.html#using-boto3
+        # ~Ryster
         session = boto3.session.Session()
-        self.client = session.client(
+        self.client = session.client(  # pyright: ignore[reportUnknownMemberType, reportUnannotatedClassAttribute, reportCallIssue]
             service_name=self.service_name, region_name=self.region_name
         )
 
     def get_secret(
         self,
         secret_name: str,
-    ) -> Any:
+    ) -> str | bool | dict[str, Any] | list[Any] | None:  # pyright: ignore[reportExplicitAny]
         try:
             get_secret_value_response = self.client.get_secret_value(
                 SecretId=secret_name

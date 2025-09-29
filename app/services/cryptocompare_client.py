@@ -2,14 +2,16 @@
 Service to fetch historical cryptocurrency price data
 """
 
-import requests, json
-import pandas as pd
-from datetime import datetime, timezone
-from typing import Any
+import json
 from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import TypedDict, cast
+
+import pandas as pd
+import requests
 
 from griffin.logger import setup_logger
-from griffin.settings import GRIFFIN_GATEWAY_URL, GRIFFIN_CRYPTO_COMPARE_KEY
+from griffin.settings import GRIFFIN_CRYPTO_COMPARE_KEY, GRIFFIN_GATEWAY_URL
 
 logger = setup_logger(__name__)
 
@@ -29,6 +31,28 @@ class CryptoPrice:
         return datetime.fromtimestamp(self.time, tz=timezone.utc).strftime(
             "%Y-%m-%d %H:%M:%S"
         )
+
+
+class GatewayResponse(TypedDict):
+    body: str
+
+
+class HistoricalResponse(TypedDict):
+    Data: "HistoricalData"
+
+
+class HistoricalData(TypedDict):
+    Data: list["DailyData"]
+
+
+class DailyData(TypedDict):
+    time: int
+    open: float
+    high: float
+    low: float
+    close: float
+    volumefrom: float
+    volumeto: float
 
 
 class CryptocompareClient:
@@ -70,8 +94,10 @@ class CryptocompareClient:
             response = requests.post(self.gateway_url, json=payload)
 
             if response.ok:
-                body: dict[str, Any] = json.loads(response.json().get("body", "{}"))
-                historical_data: list[dict[str, Any]] = body["Data"]["Data"]
+                gateway_resp: GatewayResponse = cast(GatewayResponse, response.json())
+                body_str: str = gateway_resp.get("body", "{}")
+                body: HistoricalResponse = cast(HistoricalResponse, json.loads(body_str))
+                historical_data: list[DailyData] = body["Data"]["Data"]
 
                 crypto_prices: list[CryptoPrice] = [
                     CryptoPrice(
@@ -149,8 +175,10 @@ class CryptocompareClient:
             response = requests.post(self.gateway_url, json=payload)
 
             if response.ok:
-                body: dict[str, Any] = json.loads(response.json().get("body", "{}"))
-                price: float = float(body[vs_currency])
+                gateway_resp: GatewayResponse = cast(GatewayResponse, response.json())
+                body_str: str = gateway_resp.get("body", "{}")
+                price_response: dict[str, float] = cast(dict[str, float], json.loads(body_str))
+                price: float = price_response[vs_currency]
 
                 logger.info(f"Current price of {crypto_symbol}: ${price}")
                 return price
