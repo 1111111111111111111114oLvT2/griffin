@@ -13,7 +13,7 @@ import logging
 from pathlib import Path
 from logging.handlers import RotatingFileHandler
 from datetime import datetime
-from .settings import ENVIRONMENT
+import os
 
 # ANSI escape sequences for colors
 BLACK = "\033[0;30m"
@@ -40,6 +40,9 @@ BLINK = "\033[5m"
 NEGATIVE = "\033[7m"
 CROSSED = "\033[9m"
 END = "\033[0m"
+
+# Get environment directly from environment variables to avoid circular import
+ENVIRONMENT = os.environ.get("GRIFFIN_ENVIRONMENT", "production")
 
 if ENVIRONMENT == "production":
     LOG_FILE = "/var/app/current/logs/app.log"

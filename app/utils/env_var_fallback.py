@@ -41,7 +41,6 @@ def get_env_var_with_fallback(
         value = json.loads(_boto3_client.get_secret(secret_name=secret_name))
         result = value.get(secret_name, default_value)
         _env_cache[secret_name] = result
-        print(f"Retrieved secret {secret_name} from AWS Secrets Manager")
         return result
     except Exception as error:
         print(f"Error retrieving secret {secret_name}: {error}")

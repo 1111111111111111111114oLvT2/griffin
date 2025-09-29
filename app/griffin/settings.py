@@ -18,15 +18,15 @@ from utils.env_var_fallback import get_env_var_with_fallback
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-ADMIN_SLUG = get_env_var_with_fallback(
-    secret_name="GRIFFIN_ADMIN_SLUG", default_value="admin"
-)
-
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 ENVIRONMENT = get_env_var_with_fallback(
     secret_name="GRIFFIN_ENVIRONMENT", default_value="production"
+)
+
+ADMIN_SLUG = get_env_var_with_fallback(
+    secret_name="GRIFFIN_ADMIN_SLUG", default_value="admin"
 )
 
 print(f"⚠  ENVIRONMENT: {ENVIRONMENT}")
@@ -37,9 +37,69 @@ SECRET_KEY = get_env_var_with_fallback(
 )
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
 
-ALLOWED_HOSTS = ["*"]
+if ENVIRONMENT == "local":
+    DEBUG = True
+    print("⚠  Warning: DEBUG mode is Active!!")
+
+    ALLOWED_HOSTS = [
+        "localhost",
+        "127.0.0.1",
+    ]
+elif ENVIRONMENT == "production":
+    DEBUG = False
+
+    ALLOWED_HOSTS = [
+        "griffinapp.xyz",
+        "awseb-e-paeviamcdi-stack-awsebrdsdatabase-l3chrxyjantu.c0d468u6g3qf.us-east-1.rds.amazonaws.com",
+        "*",  # Permite qualquer host (para casos emergenciais em produção)
+    ]
+
+    SESSION_COOKIE_NAME = "ICID"
+    CSRF_COOKIE_NAME = "ICTOKEN"
+
+    CSRF_TRUSTED_ORIGINS = [
+        "https://griffinapp.xyz",
+    ]
+
+    # SSL/HTTPS
+    SECURE_SSL_REDIRECT = True
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+    # Clickjacking and XSS
+    X_FRAME_OPTIONS = "DENY"
+    SECURE_BROWSER_XSS_FILTER = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+
+    # HSTS
+    SECURE_HSTS_SECONDS = 31536000  # 1y
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+
+    # Session settings
+    SESSION_COOKIE_AGE = 600  # 10m
+    SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+    SESSION_SAVE_EVERY_REQUEST = True
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Strict"
+
+    # Content Security Policy (applied to all environments)
+    CONTENT_SECURITY_POLICY = {
+        "DIRECTIVES": {
+            "default-src": ["'self'"],
+            "script-src": ["'self'", "'unsafe-inline'"],
+            "style-src": ["'self'", "'unsafe-inline'"],
+            "img-src": ["'self'", "data:", "https://s3.amazonaws.com"],
+            "font-src": ["'self'", "data:"],
+            "connect-src": ["'self'"],
+            "object-src": ["'none'"],
+            "base-uri": ["'none'"],
+            "frame-ancestors": ["'none'"],
+            "form-action": ["'self'"],
+        }
+    }
 
 # Application definition
 
@@ -100,8 +160,6 @@ else:
         secret_name="GRIFFIN_DATABASE_URL", default_value=""
     )
 
-    print(f"DATABASE_URL: {str(DATABASE_URL)[:5]}...")
-
     DATABASES = {
         "default": dj_database_url.config(
             default=str(DATABASE_URL), conn_max_age=600, conn_health_checks=True
@@ -159,7 +217,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
 # Default superuser
-GRIFFIN_SUPER_USER = {
+SUPER_USER = {
     "email": get_env_var_with_fallback(
         secret_name="GRIFFIN_SUPER_USER_EMAIL", default_value=""
     ),
