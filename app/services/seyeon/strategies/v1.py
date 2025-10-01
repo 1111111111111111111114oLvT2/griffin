@@ -5,7 +5,7 @@ Serviço principal da estratégia de trading baseada em médias móveis
 import json
 import pandas as pd
 from datetime import datetime
-from typing import Any, Dict
+from typing import TypedDict
 
 from griffin.logger import setup_logger
 from services.cryptocompare_client import CryptocompareClient
@@ -13,12 +13,45 @@ from services.cryptocompare_client import CryptocompareClient
 logger = setup_logger(__name__)
 
 
+class Position(TypedDict):
+    """Type definition for trading position."""
+    qty: float
+    buy_price: float
+    buy_date: str
+    peak_price: float
+
+
+class TradeRecord(TypedDict):
+    """Type definition for trade history record."""
+    action: str
+    price: float
+    qty: float
+    date: str
+    reason: str
+
+
+class SignalResult(TypedDict):
+    """Type definition for signal method result."""
+    signal: str
+    reason: str
+    current_price: float
+    ma_value: float | None
+    ma_threshold: float | None
+    position: Position | None
+    analysis_date: str
+    strategy_params: dict[str, float]
+
+
 class V1MovingAverageStrategy:
     """
     Trading Strategy Based on Moving Averages with Stop Loss and Trailing Stop
     """
 
-    STRATEGY_PARAMS = {
+    _cryptocompare_client: CryptocompareClient
+
+
+
+    STRATEGY_PARAMS: dict[str, float] = {
         "long_ma_window": 25,
         "intermediate_ma_window": 7,
         "short_ma_window": 5,
@@ -40,21 +73,22 @@ class V1MovingAverageStrategy:
         """
         self.ticker: str | None = ticker
         self.histo_data: pd.DataFrame | None = None
+        self._cryptocompare_client = CryptocompareClient()
 
-        self.buy_threshold = self.STRATEGY_PARAMS[
+        self.buy_threshold: float = self.STRATEGY_PARAMS[
             "buy_threshold"
         ]  # Buy when price is below 95% of MA
-        self.stop_loss_percent = self.STRATEGY_PARAMS[
+        self.stop_loss_percent: float = self.STRATEGY_PARAMS[
             "stop_loss_percent"
         ]  # 25% stop loss
-        self.trailing_stop_percent = self.STRATEGY_PARAMS[
+        self.trailing_stop_percent: float = self.STRATEGY_PARAMS[
             "trailing_stop_percent"
         ]  # 9.1% trailing stop
 
-        self.position = None  # {'qty', 'buy_price', 'buy_date', 'peak_price'}
-        self.trades_history = []
-        self.last_signal = "hold"
-        self.last_analysis_date = None
+        self.position: Position | None = None
+        self.trades_history: list[TradeRecord] = []
+        self.last_signal: str = "hold"
+        self.last_analysis_date: datetime | None = None
         self.indicators_df: pd.DataFrame | None = None
 
         # logger.info(self.indicators_df.tail(3).to_string())
@@ -77,22 +111,23 @@ class V1MovingAverageStrategy:
         return df
 
     def signal(
-        self, position: str | None = None, histo_data: pd.DataFrame | None = None
-    ) -> Dict[str, Any]:
+        self, position: Position | None = None, histo_data: pd.DataFrame | None = None
+    ) -> SignalResult:
         """Get trading signal based on current market conditions.
 
         Args:
-            position (str, optional): Current position of the trader. Defaults to None.
+            position (Position | None, optional): Current position of the trader. Defaults to None.
+            histo_data (pd.DataFrame | None, optional): Historical data. Defaults to None.
 
         Returns:
-            Dict[str, Any]: A dictionary containing the trading signal and other relevant information.
+            SignalResult: A dictionary containing the trading signal and other relevant information.
         """
         if position:
             self.position = position
 
         if histo_data is None:
             self.histo_data = (
-                CryptocompareClient().get_historical_data(
+                self._cryptocompare_client.get_historical_data(
                     crypto_symbol=self.ticker, days=self.days
                 )
                 if self.ticker and histo_data is None
@@ -103,10 +138,10 @@ class V1MovingAverageStrategy:
 
         self.position = position if position else self.position
         latest_data = self.indicators_df.iloc[-1]
-        current_price = latest_data["price"]
-        ma_value = latest_data["ma7"]
+        current_price: float = float(latest_data["price"])
+        ma_value_raw = latest_data["ma7"]
 
-        if pd.isna(ma_value):
+        if pd.isna(ma_value_raw):
             logger.warning("Insufficient data for analysis")
             return {
                 "signal": "hold",
@@ -116,8 +151,10 @@ class V1MovingAverageStrategy:
                 "ma_threshold": None,
                 "position": None,
                 "analysis_date": datetime.now().isoformat(),
-                "strategy_params": None,
+                "strategy_params": self.STRATEGY_PARAMS,
             }
+
+        ma_value: float = float(ma_value_raw)
 
         if self.position:
             # Sell logic - if in position
@@ -125,8 +162,8 @@ class V1MovingAverageStrategy:
                 self.position["peak_price"], current_price
             )
 
-            hard_stop_price = self.position["buy_price"] * (1 - self.stop_loss_percent)
-            trailing_stop_price = self.position["peak_price"] * (
+            hard_stop_price: float = self.position["buy_price"] * (1 - self.stop_loss_percent)
+            trailing_stop_price: float = self.position["peak_price"] * (
                 1 - self.trailing_stop_percent
             )
 
@@ -147,22 +184,23 @@ class V1MovingAverageStrategy:
         else:
             reason = "No buy conditions met"
 
-        result = {
+        # Create a proper SignalResult
+        signal_result: SignalResult = {
             "signal": self.last_signal,
             "reason": reason,
             "current_price": float(current_price),
             "ma_value": float(ma_value),
             "ma_threshold": float(self.buy_threshold * ma_value),
-            "position": self.position.copy() if self.position else None,
-            "analysis_date": self.last_analysis_date.isoformat(),
+            "position": self.position,
+            "analysis_date": self.last_analysis_date.isoformat() if self.last_analysis_date else datetime.now().isoformat(),
             "strategy_params": self.STRATEGY_PARAMS,
         }
 
-        logger.info(f"Analysis result: {json.dumps(result, indent=2)}")
-        return result
+        logger.info(f"Analysis result: {json.dumps(signal_result, indent=2)}")
+        return signal_result
 
 
 if __name__ == "__main__":
     # $ python3 -m services.seyeon.strategies.v1
     strategy = V1MovingAverageStrategy(ticker="SOL")
-    strategy.signal()
+    _ = strategy.signal()

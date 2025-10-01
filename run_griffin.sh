@@ -30,12 +30,14 @@ run_in_terminal() {
 
     mkdir -p "$SCRIPT_DIR/logs"
 
-    if command -v gnome-terminal &> /dev/null; then
+    if command -v kitty &> /dev/null; then
+        kitty @ launch --type=tab --tab-title "GRIFFIN: $title" bash -c "echo -e '\033]0;GRIFFIN: $title\007'; $command 2>&1 | tee '$SCRIPT_DIR/logs/$log_file'; exec bash" &
+    elif command -v gnome-terminal &> /dev/null; then
         gnome-terminal --title="GRIFFIN: $title" -- bash -c "echo -e '\033]0;GRIFFIN: $title\007'; $command 2>&1 | tee '$SCRIPT_DIR/logs/$log_file'; exec bash"
     elif command -v xterm &> /dev/null; then
         xterm -T "GRIFFIN: $title" -e "bash -c 'echo -e \"\033]0;GRIFFIN: $title\007\"; $command 2>&1 | tee \"$SCRIPT_DIR/logs/$log_file\"; exec bash'" &
     else
-        echo -e "${YELLOW}Warning: Neither gnome-terminal nor xterm found. Running in background.${NC}"
+        echo -e "${YELLOW}Warning: Neither kitty, gnome-terminal, nor xterm found. Running in background.${NC}"
         bash -c "$command > '$SCRIPT_DIR/logs/$log_file' 2>&1" &
     fi
 
@@ -48,6 +50,7 @@ check_requirements() {
     command -v python3 &> /dev/null || handle_error "Python 3 is required but not installed"
     command -v cargo &> /dev/null || handle_error "Rust/Cargo is required but not installed"
     command -v npm &> /dev/null || handle_error "Node.js/npm is required but not installed"
+    command -v uv &> /dev/null || handle_error "uv is required but not installed"
 
     echo -e "${BLUE}All required tools are available.${NC}"
 }
@@ -65,7 +68,7 @@ start_harpie() {
     section "Starting Harpie Service"
 
     cd "$SCRIPT_DIR/services/harpie"
-    run_in_terminal "Harpie_Service" "cd '$SCRIPT_DIR/services/harpie' && npm start" "harpie.log"
+    run_in_terminal "Harpie_Service" "cd '$SCRIPT_DIR/services/harpie' && pnpm install && pnpm start" "harpie.log"
 
     echo -e "${CYAN}Harpie Service starting on http://127.0.0.1:8081/${NC}"
 }
@@ -97,16 +100,8 @@ start_daemon() {
 
     cd "$SCRIPT_DIR/app"
 
-    if [ -d "myenv" ]; then
-        echo -e "${BLUE}Activating Python virtual environment...${NC}"
-        run_in_terminal "Griffin Daemon" "cd '$SCRIPT_DIR/app' && source myenv/bin/activate && python3 -m daemon -i 300" "daemon.log"
-    else
-        echo -e "${YELLOW}Warning: Virtual environment 'myenv' not found. Creating a new one...${NC}"
-        python3 -m venv myenv
-        source myenv/bin/activate
-        pip install -r requirements.txt
-        run_in_terminal "Griffin_Daemon" "cd '$SCRIPT_DIR/app' && source myenv/bin/activate && python3 -m daemon -i 300" "daemon.log"
-    fi
+    echo -e "${BLUE}Running daemon with uv...${NC}"
+    run_in_terminal "Griffin Daemon" "cd '$SCRIPT_DIR/app' && uv run python -m daemon -i 300" "daemon.log"
 
     echo -e "${CYAN}Main Daemon starting with 300s interval...${NC}"
 }

@@ -1,0 +1,7 @@
+onlyBuiltDependencies:
+  - '@scarf/scarf'
+  - bigint-buffer
+  - bufferutil
+  - protobufjs
+  - scryptlib
+  - utf-8-validate
