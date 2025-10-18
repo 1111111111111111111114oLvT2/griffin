@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# stop_griffin.sh - Script to stop all Griffin project services
-# Usage: ./stop_griffin.sh
+# griffin_stop.sh - Script to stop all Griffin project services
+# Usage: ./griffin_stop.sh
 
 set -e
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"

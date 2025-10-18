@@ -3,7 +3,8 @@ from dataclasses import dataclass
 import pandas as pd
 import numpy as np
 import matplotlib
-matplotlib.use('Agg')
+
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 
@@ -11,7 +12,6 @@ import matplotlib.dates as mdates
 from logging import getLogger, StreamHandler, DEBUG, INFO, Formatter
 
 logger = getLogger("seyeon_backtest")
-
 
 
 class V1MovingAverageStrategy:
@@ -100,7 +100,7 @@ class SeyeonBacktest:
         logger.info(self.period_info)
         logger.info("=" * 85)
         logger.info(
-            f"{ 'Date':<12} | {'Price':<10} | {'MA':<10} | {'Signal':<12} | {'Capital':<10} | {'Position':<15} | {'Portfolio Value':<15}"
+            f"{'Date':<12} | {'Price':<10} | {'MA':<10} | {'Signal':<12} | {'Capital':<10} | {'Position':<15} | {'Portfolio Value':<15}"
         )
         logger.info("-" * 95)
 
@@ -159,7 +159,10 @@ class SeyeonBacktest:
                     signal = f"SELL ({sell_reason}) {profit_percent:+.1f}%"
                     self.position = None
 
-            if not self.position and current_price < self.strategy.BUY_THRESHOLD * ma_value:
+            if (
+                not self.position
+                and current_price < self.strategy.BUY_THRESHOLD * ma_value
+            ):
                 quantity = self.capital / current_price
                 self.position = {
                     "qty": quantity,
@@ -332,7 +335,7 @@ class SeyeonBacktest:
         logger.info("TRADE DETAILS")
         logger.info("=" * 85)
         logger.info(
-            f"{ 'Date':<12} | {'Type':<6} | {'Price':<10} | {'Quantity':<12} | {'Result':<12} | {'Days':<5} | {'Sell Reason'}"
+            f"{'Date':<12} | {'Type':<6} | {'Price':<10} | {'Quantity':<12} | {'Result':<12} | {'Days':<5} | {'Sell Reason'}"
         )
         logger.info("-" * 85)
 

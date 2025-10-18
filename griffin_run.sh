@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# run_griffin.sh - Script to start all Griffin project services
-# Usage: ./run_griffin.sh
+# griffin_run.sh - Script to start all Griffin project services
+# Usage: ./griffin_run.sh
 
 set -e
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
@@ -59,7 +59,7 @@ start_gateway() {
     section "Starting Griffin Gateway"
 
     cd "$SCRIPT_DIR"
-    run_in_terminal "Griffin_Gateway" "cd '$SCRIPT_DIR' && RUST_LOG=info ./crates/griffin_gateway/release/griffin-gateway" "gateway.log"
+    run_in_terminal "Griffin_Gateway" "cd '$SCRIPT_DIR' && RUST_LOG=info ./services/griffin_gateway/release/griffin-gateway" "gateway.log"
 
     echo -e "${CYAN}Griffin Gateway starting...${NC}"
 }

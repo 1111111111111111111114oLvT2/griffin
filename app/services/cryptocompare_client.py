@@ -96,7 +96,9 @@ class CryptocompareClient:
             if response.ok:
                 gateway_resp: GatewayResponse = cast(GatewayResponse, response.json())
                 body_str: str = gateway_resp.get("body", "{}")
-                body: HistoricalResponse = cast(HistoricalResponse, json.loads(body_str))
+                body: HistoricalResponse = cast(
+                    HistoricalResponse, json.loads(body_str)
+                )
                 historical_data: list[DailyData] = body["Data"]["Data"]
 
                 crypto_prices: list[CryptoPrice] = [
@@ -177,7 +179,9 @@ class CryptocompareClient:
             if response.ok:
                 gateway_resp: GatewayResponse = cast(GatewayResponse, response.json())
                 body_str: str = gateway_resp.get("body", "{}")
-                price_response: dict[str, float] = cast(dict[str, float], json.loads(body_str))
+                price_response: dict[str, float] = cast(
+                    dict[str, float], json.loads(body_str)
+                )
                 price: float = price_response[vs_currency]
 
                 logger.info(f"Current price of {crypto_symbol}: ${price}")

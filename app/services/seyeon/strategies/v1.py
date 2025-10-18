@@ -15,6 +15,7 @@ logger = setup_logger(__name__)
 
 class Position(TypedDict):
     """Type definition for trading position."""
+
     qty: float
     buy_price: float
     buy_date: str
@@ -23,6 +24,7 @@ class Position(TypedDict):
 
 class TradeRecord(TypedDict):
     """Type definition for trade history record."""
+
     action: str
     price: float
     qty: float
@@ -32,6 +34,7 @@ class TradeRecord(TypedDict):
 
 class SignalResult(TypedDict):
     """Type definition for signal method result."""
+
     signal: str
     reason: str
     current_price: float
@@ -48,8 +51,6 @@ class V1MovingAverageStrategy:
     """
 
     _cryptocompare_client: CryptocompareClient
-
-
 
     STRATEGY_PARAMS: dict[str, float] = {
         "long_ma_window": 25,
@@ -162,7 +163,9 @@ class V1MovingAverageStrategy:
                 self.position["peak_price"], current_price
             )
 
-            hard_stop_price: float = self.position["buy_price"] * (1 - self.stop_loss_percent)
+            hard_stop_price: float = self.position["buy_price"] * (
+                1 - self.stop_loss_percent
+            )
             trailing_stop_price: float = self.position["peak_price"] * (
                 1 - self.trailing_stop_percent
             )
@@ -192,7 +195,9 @@ class V1MovingAverageStrategy:
             "ma_value": float(ma_value),
             "ma_threshold": float(self.buy_threshold * ma_value),
             "position": self.position,
-            "analysis_date": self.last_analysis_date.isoformat() if self.last_analysis_date else datetime.now().isoformat(),
+            "analysis_date": self.last_analysis_date.isoformat()
+            if self.last_analysis_date
+            else datetime.now().isoformat(),
             "strategy_params": self.STRATEGY_PARAMS,
         }
 
