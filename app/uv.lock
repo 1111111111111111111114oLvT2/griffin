@@ -605,7 +605,7 @@ requires-dist = [
     { name = "decorator", specifier = "==5.2.1" },
     { name = "deprecated", specifier = "==1.2.18" },
     { name = "dj-database-url", specifier = "==3.0.1" },
-    { name = "django", specifier = "==5.2.6" },
+    { name = "django", specifier = ">=5.2.6" },
     { name = "django-stubs", extras = ["compatible-mypy"], specifier = ">=5.2.5" },
     { name = "fabric", specifier = "==3.2.2" },
     { name = "gunicorn", specifier = "==23.0.0" },
@@ -634,7 +634,7 @@ requires-dist = [
     { name = "sqlparse", specifier = "==0.5.3" },
     { name = "termcolor", specifier = "==2.5.0" },
     { name = "tzdata", specifier = "==2025.2" },
-    { name = "urllib3", specifier = "==1.26.20" },
+    { name = "urllib3", specifier = ">=1.26.20" },
     { name = "wcwidth", specifier = "==0.2.14" },
     { name = "wrapt", specifier = "==1.17.3" },
 ]
