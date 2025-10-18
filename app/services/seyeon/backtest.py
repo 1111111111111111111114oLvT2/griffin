@@ -1,5 +1,7 @@
-from typing import Type
+#!/usr/bin/env python3
+
 from dataclasses import dataclass
+import os
 import pandas as pd
 import numpy as np
 import matplotlib
@@ -8,10 +10,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 
-# lets setup logging
-from logging import getLogger, StreamHandler, DEBUG, INFO, Formatter
+from griffin.logger import setup_logger
 
-logger = getLogger("seyeon_backtest")
+logger = setup_logger(__name__)
 
 
 class V1MovingAverageStrategy:
@@ -30,7 +31,7 @@ class SeyeonBacktest:
     def __init__(
         self,
         ticker: str,
-        strategy: Type[V1MovingAverageStrategy],
+        strategy: type[V1MovingAverageStrategy],
         seed_round: int = 1_000,
         period: int = 365,
         start_period: str | None = None,
@@ -310,7 +311,16 @@ class SeyeonBacktest:
         ax2.set_xlim(self.df_last.index.min(), self.df_last.index.max())
 
         plt.tight_layout()
-        plot_filename = f"backtest_{self.ticker}.png"
+
+        static_img_dir = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+            "static",
+            "img",
+            "backtest",
+        )
+        os.makedirs(static_img_dir, exist_ok=True)
+
+        plot_filename = os.path.join(static_img_dir, f"backtest_{self.ticker}.png")
         plt.savefig(plot_filename)
         plt.close()
         logger.info(f"Plot saved to {plot_filename}")
@@ -351,17 +361,19 @@ class SeyeonBacktest:
 
 
 if __name__ == "__main__":
-    from app.services.cryptocompare_client import CryptocompareClient
+    from services.cryptocompare_client import CryptocompareClient
 
     histo_data = CryptocompareClient().get_historical_data(
-        crypto_symbol="SOL", days=500
+        crypto_symbol="ETH", days=1000
     )
+
     backtest = SeyeonBacktest(
-        ticker="SOL",
+        ticker="ETH",
         strategy=Strategy.v1,
         seed_round=1000,
-        start_period="2023-01-01",
-        end_period="2024-09-12",
+        period=365,
+        start_period=None,  # 2023-01-01
+        end_period=None,  # 2024-09-12
         histo_data=histo_data,
     )
     backtest.backtest()

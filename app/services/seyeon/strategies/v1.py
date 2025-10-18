@@ -1,7 +1,3 @@
-"""
-Serviço principal da estratégia de trading baseada em médias móveis
-"""
-
 import json
 import pandas as pd
 from datetime import datetime
@@ -73,6 +69,7 @@ class V1MovingAverageStrategy:
             days (int, optional): The number of historical days to retrieve. Defaults to 30.
         """
         self.ticker: str | None = ticker
+        self.days: int = days
         self.histo_data: pd.DataFrame | None = None
         self._cryptocompare_client = CryptocompareClient()
 
@@ -207,5 +204,5 @@ class V1MovingAverageStrategy:
 
 if __name__ == "__main__":
     # $ python3 -m services.seyeon.strategies.v1
-    strategy = V1MovingAverageStrategy(ticker="SOL")
+    strategy = V1MovingAverageStrategy(ticker="SOL", days=30)
     _ = strategy.signal()

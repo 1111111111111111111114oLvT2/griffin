@@ -593,7 +593,7 @@ requires-dist = [
     { name = "awsebcli", specifier = "==3.25" },
     { name = "bcrypt", specifier = "==5.0.0" },
     { name = "blessed", specifier = "==1.22.0" },
-    { name = "boto3", specifier = "==1.40.25" },
+    { name = "boto3", specifier = ">=1.40.25" },
     { name = "boto3-stubs", specifier = ">=1.40.40" },
     { name = "botocore", specifier = "==1.40.25" },
     { name = "cement", specifier = "==2.10.14" },
