@@ -90,8 +90,6 @@ class V1MovingAverageStrategy:
         self.last_analysis_date: datetime | None = None
         self.indicators_df: pd.DataFrame | None = None
 
-        # logger.info(self.indicators_df.tail(3).to_string())
-
         logger.info("Moving Average Strategy initialized")
 
     def calculate_indicators(self) -> pd.DataFrame:

@@ -94,11 +94,10 @@ class SeyeonBacktest:
         logger.info("-" * 95)
 
         for n, (date, row) in enumerate(self.df_last.iterrows()):
-            # Pega dados do início até a posição atual (n+1)
+            # Get data from the beginning until the current position (n+1)
             df_to_n = self.df_last.iloc[: n + 1]
             current_price = row["price"]
 
-            # Cria instância da estratégia com dados históricos até o momento atual
             strategy_instance = self.strategy(ticker=self.ticker, histo_data=df_to_n)
             signal_result: SignalResult = strategy_instance.signal(
                 position=self.position
@@ -108,7 +107,6 @@ class SeyeonBacktest:
             signal = signal_result["signal"]
             reason = signal_result["reason"]
 
-            # Lógica de compra
             if signal == "buy" and not self.position:
                 qty = self.capital / current_price
                 self.position = {
@@ -124,7 +122,6 @@ class SeyeonBacktest:
                 self.buy_signals.append((date, current_price))
                 signal_display = "BUY"
 
-            # Lógica de venda
             elif signal == "sell" and self.position:
                 buy_date = pd.to_datetime(self.position["buy_date"])
                 hold_days = (date - buy_date).days
@@ -149,13 +146,11 @@ class SeyeonBacktest:
             else:
                 signal_display = "HOLD"
 
-            # Calcula valor do portfólio
             portfolio_value = self.capital + (
                 self.position["qty"] * current_price if self.position else 0
             )
             self.portfolio_values.append(portfolio_value)
 
-            # Log da iteração
             position_str = (
                 f"{self.position['qty']:.1f}@{self.position['buy_price']:.2f}"
                 if self.position
@@ -170,7 +165,6 @@ class SeyeonBacktest:
         self.plot_results()
 
     def plot_results(self):
-        # Calcula indicadores para o plot
         df_plot = self.df_last.copy()
         df_plot["ma5"] = df_plot["price"].rolling(window=5).mean()
         df_plot["ma7"] = df_plot["price"].rolling(window=7).mean()
