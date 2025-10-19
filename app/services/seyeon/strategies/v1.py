@@ -60,17 +60,19 @@ class V1MovingAverageStrategy:
     def __init__(
         self,
         ticker: str | None = None,
-        days: int = 30,
+        histo_data: pd.DataFrame | None = None,
+        days: int = 365,
     ) -> None:
         """Initialize the Moving Average Strategy.
 
         Args:
             ticker (str): The cryptocurrency ticker symbol.
-            days (int, optional): The number of historical days to retrieve. Defaults to 30.
+            histo_data (pd.DataFrame): Historical data for the ticker.
+            days (int, optional): The number of historical days to retrieve. Defaults to 365.
         """
         self.ticker: str | None = ticker
         self.days: int = days
-        self.histo_data: pd.DataFrame | None = None
+        self.histo_data: pd.DataFrame | None = histo_data
         self._cryptocompare_client = CryptocompareClient()
 
         self.buy_threshold: float = self.STRATEGY_PARAMS[
@@ -83,7 +85,6 @@ class V1MovingAverageStrategy:
             "trailing_stop_percent"
         ]  # 9.1% trailing stop
 
-        self.position: Position | None = None
         self.trades_history: list[TradeRecord] = []
         self.last_signal: str = "hold"
         self.last_analysis_date: datetime | None = None
@@ -120,21 +121,16 @@ class V1MovingAverageStrategy:
         Returns:
             SignalResult: A dictionary containing the trading signal and other relevant information.
         """
-        if position:
-            self.position = position
 
-        if histo_data is None:
-            self.histo_data = (
-                self._cryptocompare_client.get_historical_data(
-                    crypto_symbol=self.ticker, days=self.days
-                )
-                if self.ticker and histo_data is None
-                else histo_data
+        if histo_data is not None:
+            self.histo_data = histo_data
+        elif self.histo_data is None:
+            self.histo_data = self._cryptocompare_client.get_historical_data(
+                crypto_symbol=self.ticker, days=self.days
             )
 
         self.indicators_df = self.calculate_indicators()
 
-        self.position = position if position else self.position
         latest_data = self.indicators_df.iloc[-1]
         current_price: float = float(latest_data["price"])
         ma_value_raw = latest_data["ma7"]
@@ -154,16 +150,14 @@ class V1MovingAverageStrategy:
 
         ma_value: float = float(ma_value_raw)
 
-        if self.position:
+        if position:
             # Sell logic - if in position
-            self.position["peak_price"] = max(
-                self.position["peak_price"], current_price
-            )
+            position["peak_price"] = max(position["peak_price"], current_price)
 
-            hard_stop_price: float = self.position["buy_price"] * (
+            hard_stop_price: float = position["buy_price"] * (
                 1 - self.stop_loss_percent
             )
-            trailing_stop_price: float = self.position["peak_price"] * (
+            trailing_stop_price: float = position["peak_price"] * (
                 1 - self.trailing_stop_percent
             )
 
@@ -182,16 +176,16 @@ class V1MovingAverageStrategy:
             self.last_analysis_date = datetime.now()
             reason = f"Price below {self.buy_threshold * 100:.0f}% of MA"
         else:
+            self.last_signal = "hold"
             reason = "No buy conditions met"
 
-        # Create a proper SignalResult
         signal_result: SignalResult = {
             "signal": self.last_signal,
             "reason": reason,
             "current_price": float(current_price),
             "ma_value": float(ma_value),
             "ma_threshold": float(self.buy_threshold * ma_value),
-            "position": self.position,
+            "position": position,
             "analysis_date": self.last_analysis_date.isoformat()
             if self.last_analysis_date
             else datetime.now().isoformat(),
@@ -204,5 +198,5 @@ class V1MovingAverageStrategy:
 
 if __name__ == "__main__":
     # $ python3 -m services.seyeon.strategies.v1
-    strategy = V1MovingAverageStrategy(ticker="SOL", days=30)
+    strategy = V1MovingAverageStrategy(ticker="SOL", days=365)
     _ = strategy.signal()

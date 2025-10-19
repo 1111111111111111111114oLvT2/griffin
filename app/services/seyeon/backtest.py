@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-from dataclasses import dataclass
+from typing import Any
 import os
 import pandas as pd
 import numpy as np
@@ -11,27 +11,18 @@ import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 
 from griffin.logger import setup_logger
+from services.seyeon.strategies.v1 import SignalResult, Position
+from services.seyeon.strategies import V1MovingAverageStrategy
+from services.cryptocompare_client import CryptocompareClient
 
 logger = setup_logger(__name__)
-
-
-class V1MovingAverageStrategy:
-    MA_WINDOW = 7
-    BUY_THRESHOLD = 0.95
-    STOP_LOSS_PERCENT = 0.25
-    TRAILING_STOP_PERCENT = 0.091
-
-
-@dataclass
-class Strategy:
-    v1 = V1MovingAverageStrategy
 
 
 class SeyeonBacktest:
     def __init__(
         self,
         ticker: str,
-        strategy: type[V1MovingAverageStrategy],
+        strategy: type[Any],
         seed_round: int = 1_000,
         period: int = 365,
         start_period: str | None = None,
@@ -43,16 +34,14 @@ class SeyeonBacktest:
         self.period = period
         self.start_period = start_period
         self.end_period = end_period
-        self.strategy = strategy()
+        self.strategy = strategy
         self.histo_data = histo_data
-
         self.capital = self.seed_round
-        self.position = None
+        self.position: Position | None = None
         self.trades_history = []
         self.portfolio_values = []
         self.buy_signals = []
         self.sell_signals = []
-        self.ma_values = []
         self.dates = []
         self.df_last = pd.DataFrame()
         self.period_info = ""
@@ -87,143 +76,136 @@ class SeyeonBacktest:
         self.df_last = self.df_last.reset_index(drop=True)
         self.df_last.set_index("datetime", inplace=True)
 
-        self.df_last["ma5"] = self.df_last["price"].rolling(window=5).mean()
-        self.df_last[f"ma{self.strategy.MA_WINDOW}"] = (
-            self.df_last["price"].rolling(window=self.strategy.MA_WINDOW).mean()
-        )
-        self.df_last["ma25"] = self.df_last["price"].rolling(window=25).mean()
-
         self.period_info = f"Period: {self.df_last.index.min().date()} to {self.df_last.index.max().date()}"
+
+        strategy_params = self.strategy.STRATEGY_PARAMS
         logger.info("=" * 85)
         logger.info(
-            f"STRATEGY: MA{self.strategy.MA_WINDOW} ({self.strategy.BUY_THRESHOLD * 100:.0f}%) | Stop-Loss: {self.strategy.STOP_LOSS_PERCENT * 100:.0f}% | Trailing Stop: {self.strategy.TRAILING_STOP_PERCENT * 100:.0f}%"
+            f"STRATEGY: MA{strategy_params['intermediate_ma_window']} "
+            f"({strategy_params['buy_threshold'] * 100:.0f}%) | "
+            f"Stop-Loss: {strategy_params['stop_loss_percent'] * 100:.0f}% | "
+            f"Trailing Stop: {strategy_params['trailing_stop_percent'] * 100:.0f}%"
         )
         logger.info(self.period_info)
         logger.info("=" * 85)
         logger.info(
-            f"{'Date':<12} | {'Price':<10} | {'MA':<10} | {'Signal':<12} | {'Capital':<10} | {'Position':<15} | {'Portfolio Value':<15}"
+            f"{'Date':<12} | {'Price':<10} | {'Signal':<12} | {'Capital':<10} | {'Position':<15} | {'Portfolio Value':<15}"
         )
         logger.info("-" * 95)
 
-        for date, row in self.df_last.iterrows():
+        for n, (date, row) in enumerate(self.df_last.iterrows()):
+            # Pega dados do início até a posição atual (n+1)
+            df_to_n = self.df_last.iloc[: n + 1]
             current_price = row["price"]
+
+            # Cria instância da estratégia com dados históricos até o momento atual
+            strategy_instance = self.strategy(ticker=self.ticker, histo_data=df_to_n)
+            signal_result: SignalResult = strategy_instance.signal(
+                position=self.position
+            )
+
             self.dates.append(date)
-            signal = ""
+            signal = signal_result["signal"]
+            reason = signal_result["reason"]
 
-            ma_window_key = f"ma{self.strategy.MA_WINDOW}"
-            if pd.isna(row[ma_window_key]):
-                self.portfolio_values.append(self.capital)
-                self.ma_values.append(np.nan)
-                continue
-
-            ma_value = row[ma_window_key]
-            self.ma_values.append(ma_value)
-
-            if self.position:
-                self.position["peak_price"] = max(
-                    self.position["peak_price"], current_price
-                )
-
-                hard_stop_price = self.position["buy_price"] * (
-                    1 - self.strategy.STOP_LOSS_PERCENT
-                )
-                trailing_stop_price = self.position["peak_price"] * (
-                    1 - self.strategy.TRAILING_STOP_PERCENT
-                )
-                sell_reason = ""
-
-                if current_price <= hard_stop_price:
-                    sell_reason = "STOP LOSS"
-                elif current_price <= trailing_stop_price:
-                    sell_reason = "TRAIL STOP"
-
-                if sell_reason:
-                    self.capital = self.position["qty"] * current_price
-                    profit_percent = (
-                        current_price / self.position["buy_price"] - 1
-                    ) * 100
-                    hold_days = (date - self.position["buy_date"]).days
-
-                    self.trades_history.append(
-                        (
-                            "SELL",
-                            date,
-                            current_price,
-                            self.position["qty"],
-                            profit_percent,
-                            hold_days,
-                            sell_reason,
-                        )
-                    )
-                    self.sell_signals.append((date, current_price))
-
-                    signal = f"SELL ({sell_reason}) {profit_percent:+.1f}%"
-                    self.position = None
-
-            if (
-                not self.position
-                and current_price < self.strategy.BUY_THRESHOLD * ma_value
-            ):
-                quantity = self.capital / current_price
+            # Lógica de compra
+            if signal == "buy" and not self.position:
+                qty = self.capital / current_price
                 self.position = {
-                    "qty": quantity,
+                    "qty": qty,
                     "buy_price": current_price,
-                    "buy_date": date,
+                    "buy_date": date.isoformat(),
                     "peak_price": current_price,
                 }
                 self.capital = 0
-                self.trades_history.append(("BUY", date, current_price, quantity))
+                self.trades_history.append(
+                    ("BUY", date, current_price, qty, 0.0, 0, reason)
+                )
                 self.buy_signals.append((date, current_price))
-                signal = "BUY"
+                signal_display = "BUY"
 
+            # Lógica de venda
+            elif signal == "sell" and self.position:
+                buy_date = pd.to_datetime(self.position["buy_date"])
+                hold_days = (date - buy_date).days
+                profit_percent = (current_price / self.position["buy_price"] - 1) * 100
+
+                self.capital = self.position["qty"] * current_price
+                self.trades_history.append(
+                    (
+                        "SELL",
+                        date,
+                        current_price,
+                        self.position["qty"],
+                        profit_percent,
+                        hold_days,
+                        reason,
+                    )
+                )
+                self.sell_signals.append((date, current_price))
+                signal_display = f"SELL ({reason}) {profit_percent:+.1f}%"
+                self.position = None
+
+            else:
+                signal_display = "HOLD"
+
+            # Calcula valor do portfólio
             portfolio_value = self.capital + (
                 self.position["qty"] * current_price if self.position else 0
             )
             self.portfolio_values.append(portfolio_value)
 
+            # Log da iteração
             position_str = (
                 f"{self.position['qty']:.1f}@{self.position['buy_price']:.2f}"
                 if self.position
                 else "None"
             )
             logger.info(
-                f"{date.date()} | {current_price:<10.6f} | {ma_value:<10.6f} | {signal:<12} | ${self.capital:<9.2f} | {position_str:<15} | ${portfolio_value:<14.2f}"
+                f"{date.date()} | {current_price:<10.6f} | {signal_display:<12} | "
+                f"${self.capital:<9.2f} | {position_str:<15} | ${portfolio_value:<14.2f}"
             )
 
         self.print_summary()
         self.plot_results()
 
     def plot_results(self):
+        # Calcula indicadores para o plot
+        df_plot = self.df_last.copy()
+        df_plot["ma5"] = df_plot["price"].rolling(window=5).mean()
+        df_plot["ma7"] = df_plot["price"].rolling(window=7).mean()
+        df_plot["ma25"] = df_plot["price"].rolling(window=25).mean()
+
         plt.style.use("dark_background")
         plt.figure(figsize=(20, 14))
 
         ax1 = plt.subplot(2, 1, 1)
         ax1.plot(
-            self.df_last.index,
-            self.df_last["price"],
+            df_plot.index,
+            df_plot["price"],
             label=f"Price {self.ticker}",
             linewidth=2,
             color="deepskyblue",
         )
         ax1.plot(
-            self.df_last.index,
-            self.df_last["ma5"],
+            df_plot.index,
+            df_plot["ma5"],
             label="MA 5 Days",
             linestyle="--",
             alpha=0.7,
             color="lightgray",
         )
         ax1.plot(
-            self.df_last.index,
-            self.df_last[f"ma{self.strategy.MA_WINDOW}"],
-            label=f"MA {self.strategy.MA_WINDOW} Days (Strategy)",
+            df_plot.index,
+            df_plot["ma7"],
+            label="MA 7 Days (Strategy)",
             linestyle="-",
             linewidth=2,
             color="blue",
         )
         ax1.plot(
-            self.df_last.index,
-            self.df_last["ma25"],
+            df_plot.index,
+            df_plot["ma25"],
             label="MA 25 Days",
             linestyle="-",
             linewidth=1.5,
@@ -255,22 +237,31 @@ class SeyeonBacktest:
                 edgecolors="black",
             )
 
+        # Buy threshold line
+        strategy_params = self.strategy.STRATEGY_PARAMS
+        buy_threshold = strategy_params["buy_threshold"]
         ax1.plot(
-            self.df_last.index,
-            self.strategy.BUY_THRESHOLD * self.df_last[f"ma{self.strategy.MA_WINDOW}"],
-            label=f"Buy Threshold ({self.strategy.BUY_THRESHOLD * 100:.0f}% MA{self.strategy.MA_WINDOW})",
+            df_plot.index,
+            buy_threshold * df_plot["ma7"],
+            label=f"Buy Threshold ({buy_threshold * 100:.0f}% MA7)",
             linestyle=":",
             color="lime",
             alpha=0.6,
         )
 
-        title = f"Strategy: MA{self.strategy.MA_WINDOW} ({self.strategy.BUY_THRESHOLD * 100:.0f}%) | Stop: {self.strategy.STOP_LOSS_PERCENT * 100:.0f}% | Trailing Stop: {self.strategy.TRAILING_STOP_PERCENT * 100:.0f}%\n{self.period_info}"
+        title = (
+            f"Strategy: MA{strategy_params['intermediate_ma_window']} "
+            f"({buy_threshold * 100:.0f}%) | "
+            f"Stop: {strategy_params['stop_loss_percent'] * 100:.0f}% | "
+            f"Trailing Stop: {strategy_params['trailing_stop_percent'] * 100:.0f}%\n"
+            f"{self.period_info}"
+        )
         ax1.set_title(title, fontsize=16)
         ax1.set_ylabel("Price (USD)", fontsize=12)
         ax1.legend()
         ax1.grid(True, alpha=0.3)
         ax1.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
-        ax1.set_xlim(self.df_last.index.min(), self.df_last.index.max())
+        ax1.set_xlim(df_plot.index.min(), df_plot.index.max())
 
         ax2 = plt.subplot(2, 1, 2)
         ax2.plot(
@@ -308,7 +299,7 @@ class SeyeonBacktest:
         ax2.set_xlabel("Date", fontsize=12)
         ax2.legend()
         ax2.grid(True, alpha=0.3)
-        ax2.set_xlim(self.df_last.index.min(), self.df_last.index.max())
+        ax2.set_xlim(df_plot.index.min(), df_plot.index.max())
 
         plt.tight_layout()
 
@@ -326,14 +317,20 @@ class SeyeonBacktest:
         logger.info(f"Plot saved to {plot_filename}")
 
     def print_summary(self):
-        final_value = self.portfolio_values[-1]
+        final_value = (
+            self.portfolio_values[-1] if self.portfolio_values else self.seed_round
+        )
         returns = (final_value - self.seed_round) / self.seed_round * 100
 
+        strategy_params = self.strategy.STRATEGY_PARAMS
         logger.info("\n" + "=" * 85)
         logger.info("FINAL STRATEGY SUMMARY")
         logger.info("=" * 85)
         logger.info(
-            f"Configuration: MA={self.strategy.MA_WINDOW} | Buy<{self.strategy.BUY_THRESHOLD * 100:.0f}% | Stop<{self.strategy.STOP_LOSS_PERCENT * 100:.0f}% | Trail<{self.strategy.TRAILING_STOP_PERCENT * 100:.0f}%"
+            f"Configuration: MA={strategy_params['intermediate_ma_window']} | "
+            f"Buy<{strategy_params['buy_threshold'] * 100:.0f}% | "
+            f"Stop<{strategy_params['stop_loss_percent'] * 100:.0f}% | "
+            f"Trail<{strategy_params['trailing_stop_percent'] * 100:.0f}%"
         )
         logger.info(f"Analyzed Period: {self.start_period} to {self.end_period}")
         logger.info(f"Initial Capital: ${self.seed_round:.2f}")
@@ -341,39 +338,40 @@ class SeyeonBacktest:
         logger.info(f"Return: {returns:.2f}%")
         logger.info(f"Total Trades: {len(self.trades_history)}")
 
-        logger.info("\n" + "=" * 85)
-        logger.info("TRADE DETAILS")
-        logger.info("=" * 85)
-        logger.info(
-            f"{'Date':<12} | {'Type':<6} | {'Price':<10} | {'Quantity':<12} | {'Result':<12} | {'Days':<5} | {'Sell Reason'}"
-        )
-        logger.info("-" * 85)
+        if self.trades_history:
+            logger.info("\n" + "=" * 85)
+            logger.info("TRADE DETAILS")
+            logger.info("=" * 85)
+            logger.info(
+                f"{'Date':<12} | {'Type':<6} | {'Price':<10} | {'Quantity':<12} | {'Result':<12} | {'Days':<5} | {'Reason'}"
+            )
+            logger.info("-" * 85)
 
-        for trade in self.trades_history:
-            if trade[0] == "BUY":
-                logger.info(
-                    f"{trade[1].date()} | {trade[0]:<6} | {trade[2]:<10.6f} | {trade[3]:<12.2f} | {'-':<12} | {'-':<5} | {'-'}"
-                )
-            else:
-                logger.info(
-                    f"{trade[1].date()} | {trade[0]:<6} | {trade[2]:<10.6f} | {trade[3]:<12.2f} | {trade[4]:+9.1f}% | {trade[5]:<5} | {trade[6]}"
-                )
+            for trade in self.trades_history:
+                if trade[0] == "BUY":
+                    logger.info(
+                        f"{trade[1].date()} | {trade[0]:<6} | {trade[2]:<10.6f} | "
+                        f"{trade[3]:<12.2f} | {'-':<12} | {'-':<5} | {trade[6]}"
+                    )
+                else:
+                    logger.info(
+                        f"{trade[1].date()} | {trade[0]:<6} | {trade[2]:<10.6f} | "
+                        f"{trade[3]:<12.2f} | {trade[4]:+9.1f}% | {trade[5]:<5} | {trade[6]}"
+                    )
 
 
 if __name__ == "__main__":
-    from services.cryptocompare_client import CryptocompareClient
-
     histo_data = CryptocompareClient().get_historical_data(
-        crypto_symbol="ETH", days=1000
+        crypto_symbol="SOL", days=2000
     )
 
     backtest = SeyeonBacktest(
-        ticker="ETH",
-        strategy=Strategy.v1,
+        ticker="SOL",
+        strategy=V1MovingAverageStrategy,
         seed_round=1000,
         period=365,
-        start_period=None,  # 2023-01-01
-        end_period=None,  # 2024-09-12
+        start_period=None,
+        end_period=None,
         histo_data=histo_data,
     )
     backtest.backtest()
