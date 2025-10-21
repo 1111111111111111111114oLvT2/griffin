@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-import os, sys, json, django, time, requests, argparse
-from decimal import Decimal, getcontext
+#
+import os, sys, django, time, argparse
 from django.core.exceptions import ObjectDoesNotExist
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

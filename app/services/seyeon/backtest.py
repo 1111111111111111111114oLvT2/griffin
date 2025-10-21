@@ -11,8 +11,7 @@ import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 
 from griffin.logger import setup_logger
-from services.seyeon.strategies.v1 import SignalResult, Position
-from services.seyeon.strategies import V1MovingAverageStrategy
+from services.seyeon.strategies import Position, SignalResult, V1MovingAverageStrategy
 from services.cryptocompare_client import CryptocompareClient
 
 logger = setup_logger(__name__)

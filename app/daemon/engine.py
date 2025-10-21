@@ -4,7 +4,7 @@ import django
 import time
 import requests
 from decimal import Decimal, getcontext
-from typing import Optional
+from typing import Optional, Dict, Any
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "griffin.settings")
@@ -13,7 +13,7 @@ django.setup()
 from griffin.logger import setup_logger
 from operation.models import Operation, OperationLog
 from services import SimpleSwapClient
-from services.seyeon import V1MovingAverageStrategy
+from services.seyeon import SignalResult, V1MovingAverageStrategy
 from .wallet import WalletManager
 
 getcontext().prec = 28
@@ -22,285 +22,342 @@ logger = setup_logger(__name__)
 
 
 class OperationEngine:
-    """OperationEngine is a class to manage operations"""
+    """Trading operation engine with clean separation of concerns"""
 
-    HARPIE_API_URL: str = "http://127.0.0.1:8081/api"
+    HARPIE_API_URL = "http://127.0.0.1:8081/api"
+    PROFIT_MULTIPLIER = 3  # Take profit when balance >= base_balance * 3
+    NETWORK_FEE = Decimal("0.005")  # Network fee buffer
 
     def __init__(self, operation: Operation, interval: int = 300) -> None:
         self.operation = operation
         self.interval = interval
+        self._initialize_operation()
+        self._initialize_wallets()
+        self._initialize_services()
 
-        self.stable_wallet_manager = WalletManager(operation.stable_wallet).initialize()
+    def _initialize_operation(self) -> None:
+        """Initialize operation signal result"""
+        if not self.operation.signal_result:
+            self.operation.signal_result = {}
+            self.operation.save()
 
-        self.volatile_wallet_manager = WalletManager(
-            operation.volatile_wallet
-        ).initialize()
-
-        self.cold_wallet_manager = WalletManager(operation.cold_wallet).initialize()
-
-        self.simple_swap_client = SimpleSwapClient()
-
-        self.strategy = V1MovingAverageStrategy(
-            ticker=self.volatile_wallet_manager.ticker
-        )
-
-    def _get_signal(self) -> str:
-        """
-        Get trading signal from strategy service
-
-        Returns:
-            Signal as string: "buy", "sell", or "hold"
-        """
+    def _initialize_wallets(self) -> None:
+        """Initialize wallet managers"""
         try:
-            signal_data = self.strategy.signal(
-                position=self.operation.latest_exchange_signal
-            )
-            signal = signal_data.get("signal", "hold").lower()
-
-            logger.info(
-                f"Trading signal received: {signal} - {signal_data.get('reason', 'No reason')}"
-            )
-            return signal
+            self.stable_wallet = WalletManager(
+                self.operation.stable_wallet
+            ).initialize()
+            self.volatile_wallet = WalletManager(
+                self.operation.volatile_wallet
+            ).initialize()
+            self.cold_wallet = WalletManager(self.operation.cold_wallet).initialize()
         except Exception as e:
-            logger.error(f"Error getting trading signal: {str(e)}")
-            return "hold"  # Default to hold on error
+            logger.error(f"Failed to initialize wallets: {e}")
+            raise
 
-    def _send(
-        self, wallet_manager: WalletManager, exchange_addr: str, amount: int | str
-    ) -> None:
-        _payload: dict = {"toAddress": exchange_addr, "amount": amount}
+    def _initialize_services(self) -> None:
+        """Initialize external services"""
+        self.simple_swap_client = SimpleSwapClient()
+        self.strategy = V1MovingAverageStrategy(ticker=self.volatile_wallet.ticker)
 
-        req = requests.post(
-            url=self.HARPIE_API_URL + f"/{wallet_manager.ticker}/send",
-            params={"privKey": wallet_manager.credentials["privateKey"]},
-            json=_payload,
-        )
-        if req.ok:
+    def _get_trading_signal(self) -> SignalResult:
+        """Get trading signal from strategy"""
+        try:
+            position = self.operation.signal_result.get("position")
+            signal_data = self.strategy.signal(position=position)
+
             logger.info(
-                f"Transaction successful. Updating {wallet_manager.symbol} wallet balance!"
+                f"Trading signal: {signal_data.get('signal', 'hold')} - "
+                f"{signal_data.get('reason', 'No reason')}"
             )
-            wallet_manager.refresh()
-            return req.json()
-        else:
-            raise Exception(f"Failed to send transaction: {req.text}")
+            return signal_data
 
-    def _log_exchange(self, pair: str, signal: str, public_id: str) -> None:
-        self.operation.latest_exchange_pair = str(pair)
-        self.operation.latest_exchange_signal = str(signal)
-        self.operation.latest_exchange_public_id = str(public_id)
-        self.operation.latest_exchange_status = str("waiting")
+        except Exception as e:
+            logger.error(f"Error getting trading signal: {e}")
+            return self._create_error_signal(str(e))
+
+    def _create_error_signal(self, error_msg: str) -> SignalResult:
+        """Create error signal result"""
+        return SignalResult(
+            signal="hold",
+            reason=f"Error: {error_msg}",
+            current_price=0.0,
+            ma_value=None,
+            ma_threshold=None,
+            position=None,
+            analysis_date="",
+            strategy_params={},
+        )
+
+    def _send_transaction(
+        self, wallet: WalletManager, to_address: str, amount: str | int
+    ) -> dict:
+        """Send transaction via Harpie API"""
+        payload = {"toAddress": to_address, "amount": amount}
+
+        try:
+            response = requests.post(
+                url=f"{self.HARPIE_API_URL}/{wallet.ticker}/send",
+                params={"privKey": wallet.credentials["privateKey"]},
+                json=payload,
+                timeout=30,
+            )
+
+            if response.ok:
+                logger.info(f"Transaction successful for {wallet.symbol}")
+                wallet.refresh()
+                return response.json()
+            else:
+                raise Exception(f"Transaction failed: {response.text}")
+
+        except requests.RequestException as e:
+            raise Exception(f"Network error during transaction: {e}")
+
+    def _log_exchange_operation(
+        self, pair: str, signal_result: SignalResult, public_id: str
+    ) -> None:
+        """Log exchange operation details"""
+        self.operation.latest_exchange_pair = pair
+        self.operation.signal_result = signal_result
+        self.operation.latest_exchange_public_id = public_id
+        self.operation.latest_exchange_status = "waiting"
         self.operation.save()
 
         try:
             OperationLog.objects.create(
                 operation=self.operation,
-                message=f"Exchange {signal} {public_id} {pair}",
+                message=f"Exchange {signal_result['signal']} {public_id} {pair}",
             )
         except Exception as e:
-            logger.error(f"Error creating operation log: {str(e)}")
+            logger.error(f"Failed to create operation log: {e}")
 
-    def _execute_signal(
-        self, signal: str, _amount: Optional[Decimal] = None
-    ) -> Optional[dict]:
-        if signal == "buy":
-            _amount = self.stable_wallet_manager.balance if _amount == None else _amount
-            # _amount = _amount - (_amount * Decimal("0.1"))
+    def _create_exchange_parameters(
+        self, from_wallet: WalletManager, to_wallet: WalletManager, amount: str | int
+    ) -> Dict[str, Any]:
+        """Create standardized exchange parameters"""
+        return {
+            "ticker_from": from_wallet.ticker,
+            "network_from": from_wallet.network,
+            "ticker_to": to_wallet.ticker,
+            "network_to": to_wallet.network,
+            "amount": amount,
+            "address_to": to_wallet.credentials["address"],
+            "extra_id_to": to_wallet.credentials["address"],
+            "user_refund_address": from_wallet.credentials["address"],
+            "user_refund_extra_id": from_wallet.credentials["address"],
+        }
 
-            _parameters: dict = {
-                "ticker_from": self.stable_wallet_manager.ticker,
-                "network_from": self.stable_wallet_manager.network,
-                "ticker_to": self.volatile_wallet_manager.ticker,
-                "network_to": self.volatile_wallet_manager.network,
-                "amount": int(_amount),
-                "address_to": self.volatile_wallet_manager.credentials["address"],
-                "extra_id_to": self.volatile_wallet_manager.credentials["address"],
-                "user_refund_address": self.stable_wallet_manager.credentials[
-                    "address"
-                ],
-                "user_refund_extra_id": self.stable_wallet_manager.credentials[
-                    "address"
-                ],
-            }
+    def _execute_buy_signal(self, signal_result: SignalResult) -> Optional[dict]:
+        """Execute buy signal"""
+        amount = int(self.stable_wallet.balance)
+        if amount <= 0:
+            logger.warning("Insufficient stable wallet balance for buy")
+            return None
 
-            # _exchange_check = self.simple_swap_client.check_exchange(**_parameters)
-            _exchange: Optional[dict] = self.simple_swap_client.create_new_exchange(
-                **_parameters
-            )
+        parameters = self._create_exchange_parameters(
+            self.stable_wallet, self.volatile_wallet, amount
+        )
 
-            if _exchange:
-                logger.info("Exchange created successfully")
-                self._send(
-                    wallet_manager=self.stable_wallet_manager,
-                    exchange_addr=_exchange["addressFrom"],
-                    amount=int(_amount),
-                )
-                self._log_exchange(
-                    pair=f"{self.stable_wallet_manager.symbol}/{self.volatile_wallet_manager.symbol}",
-                    signal=signal,
-                    public_id=_exchange["id"],
-                )
-                return _exchange
+        exchange = self.simple_swap_client.create_new_exchange(**parameters)
 
-        elif signal == "sell":
-            if _amount is None:
-                # remove 0.005 of the balance to pay fees on the main network
-                _amount = self.volatile_wallet_manager.balance - Decimal("0.005")
+        if exchange:
+            logger.info("Buy exchange created successfully")
+            pair = f"{self.stable_wallet.symbol}/{self.volatile_wallet.symbol}"
+            self._log_exchange_operation(pair, signal_result, exchange["id"])
+            return exchange
 
-            _parameters: dict = {
-                "ticker_from": self.volatile_wallet_manager.ticker,
-                "network_from": self.volatile_wallet_manager.network,
-                "ticker_to": self.stable_wallet_manager.ticker,
-                "network_to": self.stable_wallet_manager.network,
-                "amount": str(_amount),
-                "address_to": self.stable_wallet_manager.credentials["address"],
-                "extra_id_to": self.stable_wallet_manager.credentials["address"],
-                "user_refund_address": self.volatile_wallet_manager.credentials[
-                    "address"
-                ],
-                "user_refund_extra_id": self.volatile_wallet_manager.credentials[
-                    "address"
-                ],
-            }
-
-            # _exchange_check = self.simple_swap_client.check_exchange(**_parameters)
-            _exchange: Optional[dict] = self.simple_swap_client.create_new_exchange(
-                **_parameters
-            )
-
-            if _exchange:
-                logger.info("Exchange created successfully")
-                self._send(
-                    wallet_manager=self.volatile_wallet_manager,
-                    exchange_addr=_exchange["addressFrom"],
-                    amount=str(_amount),
-                )
-                self._log_exchange(
-                    pair=f"{self.volatile_wallet_manager.symbol}/{self.stable_wallet_manager.symbol}",
-                    signal=signal,
-                    public_id=_exchange["id"],
-                )
-                return _exchange
-
-        else:
-            raise ValueError("Invalid signal")
         return None
 
-    def take_profit(self) -> Optional[dict]:
-        if self.stable_wallet_manager.balance >= (
-            self.stable_wallet_manager.base_balance * 3
-        ):
-            logger.info("Taking profit")
+    def _execute_sell_signal(self, signal_result: SignalResult) -> Optional[dict]:
+        """Execute sell signal"""
+        available_balance = self.volatile_wallet.balance - self.NETWORK_FEE
 
-            _amount = int(self.stable_wallet_manager.balance / 3)
+        if available_balance <= 0:
+            logger.warning("Insufficient volatile wallet balance for sell")
+            return None
 
-            _parameters: dict = {
-                "ticker_from": self.stable_wallet_manager.ticker,
-                "network_from": self.stable_wallet_manager.network,
-                "ticker_to": self.cold_wallet_manager.ticker,
-                "network_to": self.cold_wallet_manager.network,
-                "amount": _amount,
-                "address_to": self.cold_wallet_manager.credentials["address"],
-                "extra_id_to": self.cold_wallet_manager.credentials["address"],
-                "user_refund_address": self.stable_wallet_manager.credentials[
-                    "address"
-                ],
-                "user_refund_extra_id": self.stable_wallet_manager.credentials[
-                    "address"
-                ],
-            }
-
-            # _exchange_check = self.simple_swap_client.check_exchange(**_parameters)
-            _exchange: Optional[dict] = self.simple_swap_client.create_new_exchange(
-                **_parameters
-            )
-
-            if _exchange:
-                logger.info("Exchange created successfully")
-                self._send(
-                    wallet_manager=self.stable_wallet_manager,
-                    exchange_addr=_exchange["addressFrom"],
-                    amount=int(_amount),
-                )
-                self._log_exchange(
-                    pair=f"{self.stable_wallet_manager.symbol}/{self.volatile_wallet_manager.symbol}",
-                    signal="securing_profits",
-                    public_id=_exchange["id"],
-                )
-
-                self.stable_wallet_manager.refresh()
-
-                self.stable_wallet_manager.base_balance = (
-                    self.stable_wallet_manager.balance
-                )
-                return _exchange
-
-    def execute(self) -> None:
-        logger.info("Executing operation: %s", self.operation.name)
-
-        logger.info(
-            f"Stable Wallet balance ({self.stable_wallet_manager.symbol}): {self.stable_wallet_manager.balance}"
-        )
-        logger.info(
-            f"Volatile Wallet balance ({self.volatile_wallet_manager.symbol}): {self.volatile_wallet_manager.balance}"
+        amount = str(available_balance)
+        parameters = self._create_exchange_parameters(
+            self.volatile_wallet, self.stable_wallet, amount
         )
 
-        if not self.stable_wallet_manager.balance:
-            logger.error(
-                f"Stable Wallet ({self.stable_wallet_manager.symbol}) balance is zero"
-            )
-            return
+        exchange = self.simple_swap_client.create_new_exchange(**parameters)
 
-        if not self.volatile_wallet_manager.balance:
-            logger.error(
-                f"Volatile Wallet ({self.volatile_wallet_manager.symbol}) balance is zero"
-            )
-            return
+        if exchange:
+            logger.info("Sell exchange created successfully")
+            pair = f"{self.volatile_wallet.symbol}/{self.stable_wallet.symbol}"
+            self._log_exchange_operation(pair, signal_result, exchange["id"])
+            return exchange
 
+        return None
+
+    def _execute_trading_signal(self, signal_result: SignalResult) -> Optional[dict]:
+        """Execute trading signal based on type"""
+        signal = signal_result["signal"]
+
+        if signal == "buy":
+            return self._execute_buy_signal(signal_result)
+        elif signal == "sell":
+            return self._execute_sell_signal(signal_result)
+        else:
+            logger.info(f"No action required for signal: {signal}")
+            return None
+
+    def _should_take_profit(self) -> bool:
+        """Check if profit taking conditions are met"""
+        return (
+            self.stable_wallet.balance
+            >= self.stable_wallet.base_balance * self.PROFIT_MULTIPLIER
+        )
+
+    def _execute_take_profit(self) -> Optional[dict]:
+        """Execute profit taking operation"""
+        if not self._should_take_profit():
+            return None
+
+        logger.info("Taking profit - conditions met")
+
+        profit_amount = int(self.stable_wallet.balance / 3)
+        parameters = self._create_exchange_parameters(
+            self.stable_wallet, self.cold_wallet, profit_amount
+        )
+
+        exchange = self.simple_swap_client.create_new_exchange(**parameters)
+
+        if exchange:
+            logger.info("Profit-taking exchange created successfully")
+
+            self._send_transaction(
+                self.stable_wallet, exchange["addressFrom"], profit_amount
+            )
+
+            profit_signal = SignalResult(
+                signal="take_profit",
+                reason="Profit taking triggered",
+                current_price=0.0,
+                ma_value=None,
+                ma_threshold=None,
+                position=None,
+                analysis_date="",
+                strategy_params={},
+            )
+
+            pair = f"{self.stable_wallet.symbol}/{self.cold_wallet.symbol}"
+            self._log_exchange_operation(pair, profit_signal, exchange["id"])
+
+            self.stable_wallet.base_balance = self.stable_wallet.balance
+
+            return exchange
+
+        return None
+
+    def _check_pending_exchange(self) -> bool:
+        """Check if there's a pending exchange that needs to complete"""
         if (
             self.operation.latest_exchange_status != "finished"
-        ) and self.operation.latest_exchange_public_id:
-            result = self.simple_swap_client.get_exchange_by_id(
-                self.operation.latest_exchange_public_id
+            and self.operation.latest_exchange_public_id
+        ):
+            try:
+                result = self.simple_swap_client.get_exchange_by_id(
+                    self.operation.latest_exchange_public_id
+                )
+
+                self.operation.latest_exchange_status = result["status"]
+                self.operation.save()
+
+                if result["status"] != "finished":
+                    logger.info(
+                        f"Exchange {self.operation.latest_exchange_public_id} still pending"
+                    )
+                    return True
+                else:
+                    logger.info(
+                        f"Exchange {self.operation.latest_exchange_public_id} completed"
+                    )
+
+                    self.stable_wallet.refresh()
+                    self.volatile_wallet.refresh()
+
+            except Exception as e:
+                logger.error(f"Error checking exchange status: {e}")
+                return True
+
+        return False
+
+    def _validate_wallet_balances(self) -> bool:
+        """Validate that wallets have sufficient balances"""
+        if self.stable_wallet.balance <= 0:
+            logger.error(
+                f"Stable wallet ({self.stable_wallet.symbol}) has zero balance"
+            )
+            return False
+
+        if self.volatile_wallet.balance <= 0:
+            logger.error(
+                f"Volatile wallet ({self.volatile_wallet.symbol}) has zero balance"
+            )
+            return False
+
+        return True
+
+    def execute(self) -> None:
+        """Main execution loop for the trading operation"""
+        logger.info(f"Executing operation: {self.operation.name}")
+
+        try:
+            logger.info(
+                f"Balances - Stable ({self.stable_wallet.symbol}): {self.stable_wallet.balance}, "
+                f"Volatile ({self.volatile_wallet.symbol}): {self.volatile_wallet.balance}"
             )
 
-            self.operation.latest_exchange_status = result["status"]
-            self.operation.save()
-
-            self.stable_wallet_manager.refresh()
-            self.volatile_wallet_manager.refresh()
-
-            if not result["status"] == "finished":
-                logger.error("Exchange status isn't finished yet")
+            if self._check_pending_exchange():
                 return
 
-        signal = self._get_signal()
+            if not self._validate_wallet_balances():
+                return
 
-        if signal == self.operation.latest_exchange_signal:
-            return
+            signal_result = self._get_trading_signal()
 
-        if signal != "hold":
-            # self._execute_signal(signal)  # TEMPORARY STOPPED
-            self.stable_wallet_manager.refresh()
-            self.volatile_wallet_manager.refresh()
+            current_signal = self.operation.signal_result.get("signal")
+            if signal_result["signal"] == current_signal:
+                logger.debug("Signal unchanged, skipping execution")
+                return
 
-        self.take_profit()
+            if signal_result["signal"] != "hold":
+                if self._execute_trading_signal(signal_result):
+                    self.stable_wallet.refresh()
+                    self.volatile_wallet.refresh()
+
+            self._execute_take_profit()
+
+        except Exception as e:
+            logger.error(f"Error during operation execution: {e}")
 
 
 if __name__ == "__main__":
-    logger.info("Daemon started")
+    logger.info("Trading daemon started")
 
     try:
         operation = Operation.objects.get(name="genesis")
         engine = OperationEngine(operation)
-    except Exception as e:
-        logger.error(f"Error getting operation: {str(e)}")
+    except Operation.DoesNotExist:
+        logger.error("Operation 'genesis' not found")
         sys.exit(1)
+    except Exception as e:
+        logger.error(f"Error initializing operation: {e}")
+        sys.exit(1)
+
     try:
         while True:
             try:
                 engine.execute()
             except Exception as e:
-                logger.error(f"Error executing operation: {str(e)}")
+                logger.error(f"Error in execution loop: {e}")
+
             time.sleep(engine.interval)
+
     except KeyboardInterrupt:
-        logger.info("Daemon stopped")
+        logger.info("Trading daemon stopped by user")
+    except Exception as e:
+        logger.error(f"Fatal error in daemon: {e}")
+        sys.exit(1)

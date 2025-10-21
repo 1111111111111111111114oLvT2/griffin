@@ -79,7 +79,7 @@ class Operation(models.Model):
         help_text="Cold Wallet to Secure Profits (only the address)",
     )
     latest_exchange_pair = models.CharField(max_length=256, blank=True, null=True)
-    latest_exchange_signal = models.CharField(max_length=256, blank=True, null=True)
+    signal_result = models.JSONField(blank=True, null=True)
     latest_exchange_public_id = models.CharField(max_length=256, blank=True, null=True)
     latest_exchange_status = models.CharField(max_length=256, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
