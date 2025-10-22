@@ -25,7 +25,7 @@ class OperationEngine:
     """Trading operation engine with clean separation of concerns"""
 
     HARPIE_API_URL = "http://127.0.0.1:8081/api"
-    PROFIT_MULTIPLIER = 2  # Take profit when balance >= base_balance * 2
+    PROFIT_MULTIPLIER = 3  # Take profit when balance >= base_balance * 3
     NETWORK_FEE = Decimal("0.005")  # Network fee buffer
 
     def __init__(self, operation: Operation, interval: int = 300) -> None:
