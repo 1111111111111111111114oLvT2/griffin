@@ -25,7 +25,7 @@ class OperationEngine:
     """Trading operation engine with clean separation of concerns"""
 
     HARPIE_API_URL = "http://127.0.0.1:8081/api"
-    PROFIT_MULTIPLIER = 3  # Take profit when balance >= base_balance * 3
+    PROFIT_MULTIPLIER = 2  # Take profit when balance >= base_balance * 2
     NETWORK_FEE = Decimal("0.005")  # Network fee buffer
 
     def __init__(self, operation: Operation, interval: int = 300) -> None:
@@ -89,7 +89,7 @@ class OperationEngine:
             strategy_params={},
         )
 
-    def _send_transaction(
+    def _sign_transaction(
         self, wallet: WalletManager, to_address: str, amount: str | int
     ) -> dict:
         """Send transaction via Harpie API"""
@@ -100,15 +100,17 @@ class OperationEngine:
                 url=f"{self.HARPIE_API_URL}/{wallet.ticker}/send",
                 params={"privKey": wallet.credentials["privateKey"]},
                 json=payload,
-                timeout=30,
+                timeout=70,
             )
 
             if response.ok:
-                logger.info(f"Transaction successful for {wallet.symbol}")
+                logger.info(f"Transaction successfully signed for {wallet.symbol}")
                 wallet.refresh()
                 return response.json()
             else:
-                raise Exception(f"Transaction failed: {response.text}")
+                raise Exception(
+                    f"Transaction signing failed for {wallet.symbol}: {response.text}"
+                )
 
         except requests.RequestException as e:
             raise Exception(f"Network error during transaction: {e}")
@@ -162,6 +164,7 @@ class OperationEngine:
 
         if exchange:
             logger.info("Buy exchange created successfully")
+            self._sign_transaction(self.stable_wallet, exchange["addressFrom"], amount)
             pair = f"{self.stable_wallet.symbol}/{self.volatile_wallet.symbol}"
             self._log_exchange_operation(pair, signal_result, exchange["id"])
             return exchange
@@ -185,6 +188,9 @@ class OperationEngine:
 
         if exchange:
             logger.info("Sell exchange created successfully")
+            self._sign_transaction(
+                self.volatile_wallet, exchange["addressFrom"], amount
+            )
             pair = f"{self.volatile_wallet.symbol}/{self.stable_wallet.symbol}"
             self._log_exchange_operation(pair, signal_result, exchange["id"])
             return exchange
@@ -193,14 +199,12 @@ class OperationEngine:
 
     def _execute_trading_signal(self, signal_result: SignalResult) -> Optional[dict]:
         """Execute trading signal based on type"""
-        signal = signal_result["signal"]
-
-        if signal == "buy":
+        if signal_result["signal"] == "buy":
             return self._execute_buy_signal(signal_result)
-        elif signal == "sell":
+        elif signal_result["signal"] == "sell":
             return self._execute_sell_signal(signal_result)
         else:
-            logger.info(f"No action required for signal: {signal}")
+            logger.info(f"No action required for signal: {signal_result['signal']}")
             return None
 
     def _should_take_profit(self) -> bool:
@@ -227,7 +231,7 @@ class OperationEngine:
         if exchange:
             logger.info("Profit-taking exchange created successfully")
 
-            self._send_transaction(
+            self._sign_transaction(
                 self.stable_wallet, exchange["addressFrom"], profit_amount
             )
 
@@ -244,6 +248,9 @@ class OperationEngine:
 
             pair = f"{self.stable_wallet.symbol}/{self.cold_wallet.symbol}"
             self._log_exchange_operation(pair, profit_signal, exchange["id"])
+
+            self.stable_wallet.refresh()
+            self.volatile_wallet.refresh()
 
             self.stable_wallet.base_balance = self.stable_wallet.balance
 

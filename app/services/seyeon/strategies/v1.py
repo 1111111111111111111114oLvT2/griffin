@@ -61,14 +61,14 @@ class V1MovingAverageStrategy:
         self,
         ticker: str | None = None,
         histo_data: pd.DataFrame | None = None,
-        days: int = 365,
+        days: int = 30,
     ) -> None:
         """Initialize the Moving Average Strategy.
 
         Args:
             ticker (str): The cryptocurrency ticker symbol.
             histo_data (pd.DataFrame): Historical data for the ticker.
-            days (int, optional): The number of historical days to retrieve. Defaults to 365.
+            days (int, optional): The number of historical days to retrieve. Defaults to 30.
         """
         self.ticker: str | None = ticker
         self.days: int = days
@@ -175,7 +175,7 @@ class V1MovingAverageStrategy:
             reason = f"Price below {self.buy_threshold * 100:.0f}% of MA"
         else:
             self.last_signal = "hold"
-            reason = "No buy conditions met"
+            reason = "No buy/sell conditions met"
 
         signal_result: SignalResult = {
             "signal": self.last_signal,
@@ -196,5 +196,5 @@ class V1MovingAverageStrategy:
 
 if __name__ == "__main__":
     # $ python3 -m services.seyeon.strategies.v1
-    strategy = V1MovingAverageStrategy(ticker="SOL", days=365)
+    strategy = V1MovingAverageStrategy(ticker="SOL", days=30)
     _ = strategy.signal()

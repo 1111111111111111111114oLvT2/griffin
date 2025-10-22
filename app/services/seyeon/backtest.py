@@ -92,11 +92,15 @@ class SeyeonBacktest:
         )
         logger.info("-" * 95)
 
-        for n, (date, row) in enumerate(self.df_last.iterrows()):
-            # Get data from the beginning until the current position (n+1)
-            df_to_n = self.df_last.iloc[: n + 1]
+        for date, row in self.df_last.iterrows():
+            # Get 30-day window + current day for strategy
+            start_window = date - pd.Timedelta(days=30)
+            df_to_n = (
+                df[(df["datetime"] >= start_window) & (df["datetime"] <= date)]
+                .copy()
+                .set_index("datetime")
+            )
             current_price = row["price"]
-
             strategy_instance = self.strategy(ticker=self.ticker, histo_data=df_to_n)
             signal_result: SignalResult = strategy_instance.signal(
                 position=self.position
