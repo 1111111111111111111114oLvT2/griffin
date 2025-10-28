@@ -1,4 +1,5 @@
-import requests, json
+import requests
+import json
 from griffin.logger import setup_logger
 from griffin.settings import GRIFFIN_GATEWAY_URL
 

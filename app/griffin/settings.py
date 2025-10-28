@@ -240,3 +240,11 @@ GRIFFIN_SIMPLESWAP_KEY = get_env_var_with_fallback(
 GRIFFIN_CRYPTO_COMPARE_KEY = get_env_var_with_fallback(
     secret_name="GRIFFIN_CRYPTO_COMPARE_KEY", default_value=""
 )
+
+GRIFFIN_RESEND_KEY = get_env_var_with_fallback(
+    secret_name="GRIFFIN_RESEND_KEY", default_value=""
+)
+
+GRIFFIN_RESEND_TO: list[str] = str(
+    get_env_var_with_fallback(secret_name="GRIFFIN_RESEND_TO", default_value="")
+).split(",")

@@ -759,6 +759,11 @@ requests==2.32.5 \
     # via
     #   awsebcli
     #   griffin-app
+    #   resend
+resend==2.17.0 \
+    --hash=sha256:90c8adbe92bfc14c9dfbe0bbe68cee14bd8813fdd568f36ae71df7a8946bbd4a \
+    --hash=sha256:9e27bdbc5c403d3735552cc0a1c8143877407b5d07fa4cd36fbea689c10d7793
+    # via griffin-app
 s3transfer==0.13.1 \
     --hash=sha256:a981aa7429be23fe6dfc13e80e4020057cbab622b08c0315288758d67cabc724 \
     --hash=sha256:c3fdba22ba1bd367922f27ec8032d6a1cf5f10c934fb5d68cf60fd5a23d936cf
@@ -818,6 +823,7 @@ typing-extensions==4.15.0 \
     #   django-stubs
     #   django-stubs-ext
     #   mypy
+    #   resend
 tzdata==2025.2 \
     --hash=sha256:1a403fada01ff9221ca8044d701868fa132215d84beb92242d9acd2147f667a8 \
     --hash=sha256:b60a638fcc0daffadf82fe0f57e53d06bdec2f36c4df66280ae79bce6bd6f2b9

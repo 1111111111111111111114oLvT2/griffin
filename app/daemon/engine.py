@@ -11,8 +11,9 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "griffin.settings")
 django.setup()
 
 from griffin.logger import setup_logger
+from griffin.settings import GRIFFIN_RESEND_TO
 from operation.models import Operation, OperationLog
-from services import SimpleSwapClient
+from services import SimpleSwapClient, resend
 from services.seyeon import SignalResult, V1MovingAverageStrategy
 from .wallet import WalletManager
 
@@ -128,8 +129,28 @@ class OperationEngine:
         try:
             OperationLog.objects.create(
                 operation=self.operation,
-                message=f"Exchange {signal_result['signal']} {public_id} {pair}",
+                message={
+                    "signal_result": signal_result,
+                    "latest_exchange_pair": pair,
+                    "latest_exchange_public_id": public_id,
+                },
             )
+            for recipient in GRIFFIN_RESEND_TO:
+                params: resend.Emails.SendParams = {
+                    "from": "onboarding@resend.dev",
+                    "to": recipient,
+                    "subject": f"Griffin - Trading Operation: {signal_result['signal'].upper()} - {pair}",
+                    "html": f"""
+                    <p><strong>Trading Executed</strong></p>
+                    <ul>
+                        <li><strong>Action:</strong> {signal_result["signal"].upper()}</li>
+                        <li><strong>Pair:</strong> {pair}</li>
+                        <li><strong>Reason:</strong> {signal_result.get("reason", "N/A")}</li>
+                        <li><strong>Current Price:</strong> {signal_result.get("current_price", "N/A")}</li>
+                    </ul>
+                    """,
+                }
+                _email: resend.Email = resend.Emails.send(params)
         except Exception as e:
             logger.error(f"Failed to create operation log: {e}")
 
