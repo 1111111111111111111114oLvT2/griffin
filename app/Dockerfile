@@ -13,13 +13,9 @@ RUN apt-get update && \
 RUN pip install --upgrade pip && pip install uv
 
 COPY pyproject.toml ./
-COPY uv.lock* ./
+COPY uv.lock ./
 
-RUN if [ -f "uv.lock" ]; then \
-    uv sync --frozen; \
-    else \
-    uv sync; \
-    fi
+RUN uv sync --frozen
 
 COPY . .
 
