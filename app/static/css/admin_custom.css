@@ -1,0 +1,80 @@
+/* Custom Griffin Admin Styles */
+
+/* Ensure admin styles are properly loaded */
+.admin-header {
+    background-color: #0d1b2a;
+    color: white;
+}
+
+/* Custom styling for admin interface */
+#header {
+    background: linear-gradient(135deg, #0d1b2a 0%, #1b263b 100%);
+    border-bottom: 3px solid #415a77;
+}
+
+#header h1 {
+    color: #e0e1dd;
+}
+
+#header h1 a:link,
+#header h1 a:visited {
+    color: #e0e1dd;
+}
+
+/* Navigation styling */
+.module h2,
+.module caption,
+.inline-group h2 {
+    background: #415a77;
+    color: #e0e1dd;
+}
+
+/* Button styling */
+.button,
+input[type=submit],
+input[type=button],
+.submit-row input,
+a.button {
+    background: #778da9;
+    border: 1px solid #415a77;
+    color: #e0e1dd;
+}
+
+.button:hover,
+input[type=submit]:hover,
+input[type=button]:hover,
+.submit-row input:hover,
+a.button:hover {
+    background: #415a77;
+}
+
+/* Form field styling */
+.form-row {
+    border-bottom: 1px solid #415a77;
+}
+
+/* Ensure text is visible */
+body {
+    font-family: "Roboto","Lucida Grande","DejaVu Sans","Bitstream Vera Sans",Verdana,Arial,sans-serif;
+}
+
+/* Test styles to verify CSS is loading */
+.test-css-loaded {
+    background-color: #28a745 !important;
+    color: white !important;
+    padding: 10px !important;
+    border-radius: 5px !important;
+}
+
+/* Debug indicator */
+#header::after {
+    content: "✓ Custom CSS Loaded";
+    position: absolute;
+    top: 10px;
+    right: 20px;
+    background: #28a745;
+    color: white;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 12px;
+}

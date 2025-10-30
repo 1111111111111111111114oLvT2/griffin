@@ -23,4 +23,6 @@ RUN mkdir -p logs
 
 ENV PYTHONPATH=/app/app
 
+RUN python manage.py collectstatic --noinput
+
 CMD ["sh", "-c", "python manage.py migrate && gunicorn griffin.wsgi --bind 0.0.0.0:8000"]

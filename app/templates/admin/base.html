@@ -1,0 +1,25 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <link rel="stylesheet" type="text/css" href="{% static 'css/admin_custom.css' %}">
+    <style>
+        /* Inline test to verify static files are working */
+        .debug-static-test {
+            background: #dc3545;
+            color: white;
+            padding: 5px;
+            margin: 5px 0;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+    </style>
+{% endblock %}
+
+{% block branding %}
+    {{ block.super }}
+    <div class="debug-static-test">
+        🔧 Static files test - if you see this with red background, static files are working!
+    </div>
+{% endblock %}

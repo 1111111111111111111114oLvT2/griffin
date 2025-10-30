@@ -24,4 +24,6 @@ RUN mkdir -p logs
 ENV PYTHONPATH=/app/app
 ENV DJANGO_SETTINGS_MODULE=griffin.settings
 
+RUN python manage.py collectstatic --noinput
+
 CMD ["sh", "-c", "python manage.py migrate && python -m daemon -i 300"]
