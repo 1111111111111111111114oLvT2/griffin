@@ -9,11 +9,9 @@ RUN apt-get update && \
     && apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-COPY Cargo.toml ./
+COPY . .
 
-COPY src ./src
-COPY examples ./examples
-COPY tests ./tests
+WORKDIR /app/services/griffin_gateway
 
 RUN cargo build --release --bin griffin-gateway
 
@@ -28,7 +26,7 @@ RUN apt-get update && \
     && apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /app/target/release/griffin-gateway /app/griffin-gateway
+COPY --from=builder /app/services/griffin_gateway/target/release/griffin-gateway /app/griffin-gateway
 
 RUN mkdir -p logs
 
