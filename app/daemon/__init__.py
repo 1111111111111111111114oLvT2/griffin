@@ -32,6 +32,8 @@ def main():
     logger.info("Daemon started")
 
     try:
+        operations = []
+
         if args.operation:
             try:
                 operation = Operation.objects.get(name=args.operation)
@@ -50,35 +52,82 @@ def main():
                     )
                 else:
                     logger.info("No operations found in the database")
-                sys.exit(1)
+                logger.info(
+                    "Daemon will exit since specific operation was requested but not found"
+                )
+                return
         else:
             operations = Operation.objects.all()
-            if not operations:
-                logger.error("No operations found in the database")
-                sys.exit(1)
-            logger.info(
-                f"Running all available operations ({operations.count()}) with interval of {args.interval} seconds"
-            )
+            if operations.exists():
+                logger.info(
+                    f"Running all available operations ({operations.count()}) with interval of {args.interval} seconds"
+                )
+            else:
+                logger.info(
+                    "No operations found in the database - daemon will check periodically for new operations"
+                )
 
+        logger.info(f"Daemon will check for operations every {args.interval} seconds")
         logger.info(f"Press Ctrl+C to stop the daemon")
 
         try:
+            iteration = 0
             while True:
-                for operation in operations:
-                    try:
-                        engine = OperationEngine(
-                            operation=operation, interval=args.interval
-                        )
-                        engine.execute()
-                    except Exception as e:
-                        logger.error(
-                            f"Error executing operation '{operation.name}': {e}"
+                iteration += 1
+                logger.info(f"Starting daemon iteration #{iteration}")
+
+                try:
+                    if args.operation:
+                        current_operations = operations
+                    else:
+                        current_operations = Operation.objects.all()
+
+                    operations_count = (
+                        current_operations.count()
+                        if hasattr(current_operations, "count")
+                        else len(current_operations)
+                    )
+
+                    if operations_count > 0:
+                        logger.info(f"Found {operations_count} operation(s) to execute")
+                        for operation in current_operations:
+                            try:
+                                logger.info(f"Executing operation: {operation.name}")
+                                engine = OperationEngine(
+                                    operation=operation, interval=args.interval
+                                )
+                                engine.execute()
+                                logger.info(
+                                    f"Operation '{operation.name}' executed successfully"
+                                )
+                            except Exception as e:
+                                logger.error(
+                                    f"Error executing operation '{operation.name}': {e}",
+                                    exc_info=True,
+                                )
+                    else:
+                        logger.info(
+                            "No operations found - waiting for operations to be created..."
                         )
 
-                logger.info(f"Sleeping for {args.interval} seconds...")
+                except Exception as e:
+                    logger.error(
+                        f"Error during operation check/execution: {e}", exc_info=True
+                    )
+
+                logger.info(
+                    f"Iteration #{iteration} complete. Sleeping for {args.interval} seconds..."
+                )
                 time.sleep(args.interval)
+
         except KeyboardInterrupt:
-            logger.info("Daemon stopped")
+            logger.info("Received interrupt signal - stopping daemon gracefully")
+        except Exception as e:
+            logger.exception(f"Unexpected error in daemon main loop: {e}")
+            raise
+
     except Exception as e:
-        logger.exception(f"Error running daemon: {e}")
+        logger.exception(f"Critical error in daemon startup: {e}")
         sys.exit(1)
+
+    logger.info("Daemon stopped")

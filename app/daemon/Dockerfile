@@ -26,4 +26,4 @@ ENV DJANGO_SETTINGS_MODULE=griffin.settings
 
 RUN python manage.py collectstatic --noinput
 
-CMD ["sh", "-c", "python manage.py migrate && python -m daemon -i 300"]
+CMD ["sh", "-c", "python manage.py migrate && python -m daemon -i ${DAEMON_INTERVAL:-300}"]
