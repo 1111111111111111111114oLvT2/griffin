@@ -13,7 +13,8 @@ COPY . .
 
 WORKDIR /app/services/griffin_gateway
 
-RUN cargo update icu_collections --precise 2.0.2 && \
+RUN rustup update && \
+    cargo update icu_collections --precise 2.0.2 && \
     cargo update icu_locale_core --precise 2.0.2 && \
     cargo update icu_normalizer --precise 2.0.2 && \
     cargo update icu_normalizer_data --precise 2.0.2 && \
