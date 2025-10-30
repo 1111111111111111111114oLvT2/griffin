@@ -21,6 +21,6 @@ RUN echo "SocksPort 9050" >> /etc/tor/torrc && \
     echo "ControlPort 9051" >> /etc/tor/torrc && \
     echo "CookieAuthentication 1" >> /etc/tor/torrc
 
-EXPOSE 8080
+EXPOSE 3000
 
-CMD ["sh", "-c", "service tor start && sleep 5 && ./griffin-gateway"]
+CMD ["sh", "-c", "service tor start && sleep 5 && ./griffin-gateway --port 3000 --ip 0.0.0.0"]

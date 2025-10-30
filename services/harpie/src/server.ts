@@ -49,7 +49,8 @@ app.use(
 
 // This is the proxy configuration, you can change it if you need to
 UniversalGateway.configure({
-  gatewayUrl: 'http://127.0.0.1:3000/proxy',
+  gatewayUrl:
+    process.env.GATEWAY_URL || 'http://gateway.railway.internal:3000/proxy',
   proxyType: 'tor',
 });
 

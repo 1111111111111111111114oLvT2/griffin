@@ -35,8 +35,13 @@ export class UniversalGatewayManager {
   private isBlocked: boolean = false;
 
   private constructor() {
+    const gatewayUrl =
+      eConfig.env.gateway_url ||
+      process.env.GATEWAY_URL ||
+      'http://gateway.railway.internal:3000/proxy';
+
     this.config = {
-      gatewayUrl: 'http://127.0.0.1:3000/proxy',
+      gatewayUrl,
       proxyType: 'mullvad',
       enabled: false,
       killSwitchEnabled: eConfig.env.kill_switch,
@@ -76,7 +81,7 @@ export class UniversalGatewayManager {
 
     if (!healthCheck.success && this.config.killSwitchEnabled) {
       throw new NetworkBlockedException(
-        `Gateway não funciona! Error: ${healthCheck.error}. Ativação BLOQUEADA.`,
+        `CONEXÃO BLOQUEADA: Gateway não funciona! Tentando conectar em: ${this.config.gatewayUrl}. Error: ${healthCheck.error}. Ativação BLOQUEADA.`,
       );
     }
 

@@ -15,5 +15,6 @@ RUN mkdir -p logs
 EXPOSE 8081
 
 ENV NODE_ENV=production
+ENV GATEWAY_URL=http://gateway.railway.internal:3000/proxy
 
 CMD ["pnpm", "start"]
