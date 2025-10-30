@@ -23,6 +23,7 @@ RUN apt-get update && \
     apt-get install -y \
     ca-certificates \
     libssl3 \
+    tor \
     && apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
@@ -32,6 +33,10 @@ RUN mkdir -p logs
 
 ENV RUST_LOG=info
 
-EXPOSE 3000
+RUN echo "SocksPort 9050" >> /etc/tor/torrc && \
+    echo "ControlPort 9051" >> /etc/tor/torrc && \
+    echo "CookieAuthentication 1" >> /etc/tor/torrc
 
-CMD ["./griffin-gateway"]
+EXPOSE 8080
+
+CMD ["sh", "-c", "service tor start && sleep 5 && ./griffin-gateway"]
