@@ -50,17 +50,13 @@ elif ENVIRONMENT == "production":
 
     ALLOWED_HOSTS = [  # pyright: ignore[reportConstantRedefinition]
         "griffinapp.xyz",
-        "awseb-e-paeviamcdi-stack-awsebrdsdatabase-l3chrxyjantu.c0d468u6g3qf.us-east-1.rds.amazonaws.com",
-        "*",  # Permite qualquer host (para casos emergenciais em produção)
-        # Ryster: não é recomendado usar '*' em produção por questões de segurança (ideal é ter outra forma de recovery)
+        "griffin.up.railway.app",
     ]
 
     SESSION_COOKIE_NAME = "ICID"
     CSRF_COOKIE_NAME = "ICTOKEN"
 
-    CSRF_TRUSTED_ORIGINS = [
-        "https://griffinapp.xyz",
-    ]
+    CSRF_TRUSTED_ORIGINS = ["https://griffinapp.xyz", "https:griffin.up.railway.app"]
 
     # SSL/HTTPS
     SECURE_SSL_REDIRECT = True
