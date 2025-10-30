@@ -9,7 +9,7 @@ RUN apt-get update && \
     && apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-COPY release/griffin-gateway /app/griffin-gateway
+COPY services/griffin_gateway/release/griffin-gateway /app/griffin-gateway
 
 RUN chmod +x /app/griffin-gateway
 
