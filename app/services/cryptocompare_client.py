@@ -11,7 +11,7 @@ import pandas as pd
 import requests
 
 from griffin.logger import setup_logger
-from griffin.settings import GRIFFIN_CRYPTO_COMPARE_KEY, GRIFFIN_GATEWAY_URL
+from utils.env_var_fallback import get_env_var_with_fallback
 
 logger = setup_logger(__name__)
 
@@ -59,9 +59,17 @@ class CryptocompareClient:
     """Service for fetching historical cryptocurrency price data"""
 
     def __init__(self) -> None:
-        self.gateway_url: str = str(GRIFFIN_GATEWAY_URL)
+        self.gateway_url: str = str(
+            get_env_var_with_fallback(
+                secret_name="GRIFFIN_GATEWAY_URL", default_value=""
+            )
+        )
         self.cryptocompare_base_url: str = "https://min-api.cryptocompare.com/data/v2"
-        self.crypto_compare_key: str = str(GRIFFIN_CRYPTO_COMPARE_KEY)
+        self.crypto_compare_key: str = str(
+            get_env_var_with_fallback(
+                secret_name="GRIFFIN_CRYPTO_COMPARE_KEY", default_value=""
+            )
+        )
         self.headers: dict[str, str] = {
             "Authorization": f"Apikey {self.crypto_compare_key}"
         }

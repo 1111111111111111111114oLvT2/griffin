@@ -1,14 +1,18 @@
 import requests
 import json
 from griffin.logger import setup_logger
-from griffin.settings import GRIFFIN_GATEWAY_URL
+from utils.env_var_fallback import get_env_var_with_fallback
 
 logger = setup_logger(__name__)
 
 
 class PublicIPFetcher:
     def __init__(self) -> None:
-        self.gateway_url: str = str(GRIFFIN_GATEWAY_URL)
+        self.gateway_url: str = str(
+            get_env_var_with_fallback(
+                secret_name="GRIFFIN_GATEWAY_URL", default_value=""
+            )
+        )
         self.ipify_base_url: str = "https://api.ipify.org?format=json"
 
     def get_public_ip(self) -> str | None:

@@ -1,12 +1,24 @@
 import resend
-from griffin.settings import GRIFFIN_RESEND_KEY, GRIFFIN_RESEND_TO
+from utils.env_var_fallback import get_env_var_with_fallback
 
-
-resend.api_key = GRIFFIN_RESEND_KEY
+resend.api_key = get_env_var_with_fallback(
+    secret_name="GRIFFIN_RESEND_KEY", default_value=""
+)
 
 
 if __name__ == "__main__":
-    for recipient in GRIFFIN_RESEND_TO:
+    resend_to = get_env_var_with_fallback(
+        secret_name="GRIFFIN_RESEND_TO", default_value="[]"
+    )
+    if isinstance(resend_to, str):
+        try:
+            import json
+
+            resend_to = json.loads(resend_to)
+        except (json.JSONDecodeError, ValueError):
+            resend_to = []
+
+    for recipient in resend_to:
         params: resend.Emails.SendParams = {
             "from": "onboarding@resend.dev",
             "to": recipient,
