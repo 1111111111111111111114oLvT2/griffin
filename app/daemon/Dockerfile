@@ -19,6 +19,8 @@ WORKDIR /app/app
 RUN pip install --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
+RUN mkdir -p logs
+
 ENV PYTHONPATH=/app/app
 ENV DJANGO_SETTINGS_MODULE=griffin.settings
 

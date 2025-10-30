@@ -3,7 +3,7 @@
 
 import requests
 from griffin.logger import setup_logger
-from griffin.settings import GRIFFIN_SIMPLESWAP_KEY
+from utils.env_var_fallback import get_env_var_with_fallback
 from .ipify_client import PublicIPFetcher
 
 logger = setup_logger(__name__)
@@ -15,9 +15,12 @@ class SimpleSwapClient:
     RATE_LIMIT: int = 50  # // 50 requests per 10 seconds
 
     def __init__(self) -> None:
-        self._headers: dict[str, str | None]= {
+        api_key = get_env_var_with_fallback(
+            secret_name="GRIFFIN_SIMPLESWAP_KEY", default_value=""
+        )
+        self._headers: dict[str, str | None] = {
             "Content-Type": "application/json",
-            "x-api-key": str(GRIFFIN_SIMPLESWAP_KEY),
+            "x-api-key": str(api_key),
             "x-user-agent": "SimpleSwapClient/1.0",
             "x-client-ip": PublicIPFetcher().get_public_ip(),
             "x-user-language": "en-US",

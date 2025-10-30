@@ -19,6 +19,8 @@ WORKDIR /app/app
 RUN pip install --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
+RUN mkdir -p logs
+
 ENV PYTHONPATH=/app/app
 
 CMD ["sh", "-c", "python manage.py migrate && gunicorn griffin.wsgi --bind 0.0.0.0:8000"]

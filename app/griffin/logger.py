@@ -44,13 +44,12 @@ END = "\033[0m"
 # Get environment directly from environment variables to avoid circular import
 ENVIRONMENT = os.environ.get("GRIFFIN_ENVIRONMENT", "production")
 
+LOG_DIR = Path(__file__).parent.parent / "logs"  # pyright: ignore[reportConstantRedefinition]
+os.makedirs(LOG_DIR, exist_ok=True)
+
 if ENVIRONMENT == "production":
-    LOG_FILE = "/var/app/current/logs/app.log"
-    LOG_DIR = Path(__file__).parent.parent / "logs"
+    LOG_FILE = LOG_DIR / "app.log"  # pyright: ignore[reportConstantRedefinition]
 else:
-    # idk why but pyright think LOG_DIR and LOG_FILE are redefined
-    LOG_DIR = Path(__file__).parent.parent / "logs"  # pyright: ignore[reportConstantRedefinition]
-    os.makedirs(LOG_DIR, exist_ok=True)
     LOG_FILE = LOG_DIR / f"griffin_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"  # pyright: ignore[reportConstantRedefinition]
 
 
@@ -80,7 +79,7 @@ class ColoredFormatter(logging.Formatter):
         return result
 
 
-def setup_logger(name: str, level: int=logging.INFO) -> logging.Logger:
+def setup_logger(name: str, level: int = logging.INFO) -> logging.Logger:
     """Set up and configure a logger.
 
     Args:
