@@ -13,7 +13,14 @@ COPY . .
 
 WORKDIR /app/services/griffin_gateway
 
-RUN cargo build --release --bin griffin-gateway
+RUN cargo update icu_collections --precise 2.0.2 && \
+    cargo update icu_locale_core --precise 2.0.2 && \
+    cargo update icu_normalizer --precise 2.0.2 && \
+    cargo update icu_normalizer_data --precise 2.0.2 && \
+    cargo update icu_properties --precise 2.0.2 && \
+    cargo update icu_properties_data --precise 2.0.2 && \
+    cargo update icu_provider --precise 2.0.2 && \
+    cargo build --release --bin griffin-gateway
 
 FROM debian:bookworm-slim
 
