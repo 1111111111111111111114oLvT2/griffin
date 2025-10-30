@@ -56,7 +56,7 @@ elif ENVIRONMENT == "production":
     SESSION_COOKIE_NAME = "ICID"
     CSRF_COOKIE_NAME = "ICTOKEN"
 
-    CSRF_TRUSTED_ORIGINS = ["https://griffinapp.xyz", "https:griffin.up.railway.app"]
+    CSRF_TRUSTED_ORIGINS = ["https://griffinapp.xyz", "https://griffin.up.railway.app"]
 
     # SSL/HTTPS
     SECURE_SSL_REDIRECT = True
