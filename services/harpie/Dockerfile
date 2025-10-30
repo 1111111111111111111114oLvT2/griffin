@@ -4,11 +4,11 @@ WORKDIR /app
 
 RUN npm install -g pnpm@10.17.1
 
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY . .
+
+WORKDIR /app/services/harpie
 
 RUN pnpm install --frozen-lockfile
-
-COPY . .
 
 RUN mkdir -p logs
 

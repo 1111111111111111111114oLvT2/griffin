@@ -14,7 +14,6 @@ RUN apt-get update && \
 
 COPY . .
 
-# Change to app directory where requirements.txt is located
 WORKDIR /app/app
 
 RUN pip install --upgrade pip && \
