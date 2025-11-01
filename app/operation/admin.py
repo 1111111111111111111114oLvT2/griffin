@@ -41,6 +41,7 @@ class OperationAdmin(admin.ModelAdmin):
         "signal_result",
         "latest_exchange_public_id",
         "latest_exchange_status",
+        "is_active",
         "created_at",
         "updated_at",
     )
@@ -56,6 +57,7 @@ class OperationAdmin(admin.ModelAdmin):
         "created_at",
         "updated_at",
     )
+    list_editable = ("is_active",)
 
 
 @admin.register(OperationLog)

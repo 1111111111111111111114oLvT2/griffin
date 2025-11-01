@@ -389,7 +389,13 @@ if __name__ == "__main__":
     try:
         while True:
             try:
-                engine.execute()
+                engine.operation.refresh_from_db()
+                if engine.operation.is_active:
+                    engine.execute()
+                else:
+                    logger.info(
+                        f"Operation '{engine.operation.name}' is inactive, skipping execution"
+                    )
             except Exception as e:
                 logger.error(f"Error in execution loop: {e}")
 

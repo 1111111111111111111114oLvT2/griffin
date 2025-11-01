@@ -36,35 +36,37 @@ def main():
 
         if args.operation:
             try:
-                operation = Operation.objects.get(name=args.operation)
+                operation = Operation.objects.get(name=args.operation, is_active=True)
                 operations = [operation]
                 logger.info(
                     f"Running operation '{operation.name}' with interval of {args.interval} seconds"
                 )
             except ObjectDoesNotExist:
-                logger.error(f"Operation '{args.operation}' does not exist")
-                available_operations = Operation.objects.all().values_list(
-                    "name", flat=True
+                logger.error(
+                    f"Operation '{args.operation}' does not exist or is inactive"
                 )
+                available_operations = Operation.objects.filter(
+                    is_active=True
+                ).values_list("name", flat=True)
                 if available_operations:
                     logger.info(
                         f"Available operations: {', '.join(available_operations)}"
                     )
                 else:
-                    logger.info("No operations found in the database")
+                    logger.info("No active operations found in the database")
                 logger.info(
                     "Daemon will exit since specific operation was requested but not found"
                 )
                 return
         else:
-            operations = Operation.objects.all()
+            operations = Operation.objects.filter(is_active=True)
             if operations.exists():
                 logger.info(
                     f"Running all available operations ({operations.count()}) with interval of {args.interval} seconds"
                 )
             else:
                 logger.info(
-                    "No operations found in the database - daemon will check periodically for new operations"
+                    "No active operations found in the database - daemon will check periodically for new operations"
                 )
 
         logger.info(f"Daemon will check for operations every {args.interval} seconds")
@@ -80,7 +82,7 @@ def main():
                     if args.operation:
                         current_operations = operations
                     else:
-                        current_operations = Operation.objects.all()
+                        current_operations = Operation.objects.filter(is_active=True)
 
                     operations_count = (
                         current_operations.count()

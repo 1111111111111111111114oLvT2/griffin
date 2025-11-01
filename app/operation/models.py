@@ -82,6 +82,7 @@ class Operation(models.Model):
     signal_result = models.JSONField(blank=True, null=True)
     latest_exchange_public_id = models.CharField(max_length=256, blank=True, null=True)
     latest_exchange_status = models.CharField(max_length=256, blank=True, null=True)
+    is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
