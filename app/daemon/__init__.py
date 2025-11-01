@@ -109,7 +109,7 @@ def main():
                                 )
                     else:
                         logger.info(
-                            "No operations found - waiting for operations to be created..."
+                            "No active operations found - waiting for operations to be created..."
                         )
 
                 except Exception as e:
