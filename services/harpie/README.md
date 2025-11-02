@@ -29,10 +29,10 @@ To start the Harpie service:
 npm start
 ```
 
-The service will typically run on `http://localhost:3000`.
+The service will typically run on `http://localhost:8081`.
 
 ### API Documentation
 
 Once the service is running, you can access the API documentation (Swagger UI) at:
 
-[http://localhost:3000/api-docs](http://localhost:3000/api-docs)
+[http://localhost:3000/api-docs](http://localhost:8081/api-docs)
