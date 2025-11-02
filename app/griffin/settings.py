@@ -235,6 +235,10 @@ GRIFFIN_GATEWAY_URL = get_env_var_with_fallback(
     secret_name="GRIFFIN_GATEWAY_URL", default_value=""
 )
 
+GRIFFIN_HARPIE_API_URL = get_env_var_with_fallback(
+    secret_name="GRIFFIN_HARPIE_API_URL", default_value=""
+)
+
 GRIFFIN_SIMPLESWAP_KEY = get_env_var_with_fallback(
     secret_name="GRIFFIN_SIMPLESWAP_KEY", default_value=""
 )

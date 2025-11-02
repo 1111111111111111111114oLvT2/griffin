@@ -11,6 +11,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "griffin.settings")
 django.setup()
 
 from griffin.logger import setup_logger
+from griffin.settings import GRIFFIN_HARPIE_API_URL
 from utils.env_var_fallback import get_env_var_with_fallback
 from operation.models import Operation, OperationLog
 from services import SimpleSwapClient, resend
@@ -25,7 +26,7 @@ logger = setup_logger(__name__)
 class OperationEngine:
     """Trading operation engine with clean separation of concerns"""
 
-    HARPIE_API_URL = "http://127.0.0.1:8081/api"
+    HARPIE_API_URL = GRIFFIN_HARPIE_API_URL
     PROFIT_MULTIPLIER = 3  # Take profit when balance >= base_balance * 3
     NETWORK_FEE = Decimal("0.005")  # Network fee buffer
 
