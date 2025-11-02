@@ -20,7 +20,7 @@ class PublicIPFetcher:
             payload = {
                 "url": self.ipify_base_url,
                 "method": "GET",
-                "proxy_type": "mullvad",
+                "proxy_type": "tor",
             }
             response = requests.post(self.gateway_url, json=payload)
 
