@@ -4,6 +4,7 @@ from typing import Dict, Optional
 import json
 import requests
 
+from griffin.settings import GRIFFIN_HARPIE_API_URL
 from griffin.logger import setup_logger
 from operation.models import Wallet as WalletModel
 from utils.env_var_fallback import get_env_var_with_fallback
@@ -75,7 +76,7 @@ class WalletManager:
             return Decimal(str(self.wallet_model.current_balance or 0))
 
         _ticker = str(self.wallet_model.crypto.ticker).lower() if not ticker else ticker
-        api_url = f"http://127.0.0.1:8081/api/{_ticker}/balance"
+        api_url = f"{GRIFFIN_HARPIE_API_URL}/{_ticker}/balance"
 
         try:
             response = requests.get(
