@@ -237,7 +237,7 @@ class OperationEngine:
         elif signal_result["signal"] == "sell":
             return self._execute_sell_signal(signal_result)
         else:
-            logger.info(f"No action required for signal: {signal_result['signal']}")
+            logger.warning(f"No action required for signal: {signal_result['signal']}")
             return None
 
     def _should_take_profit(self) -> bool:
@@ -326,15 +326,9 @@ class OperationEngine:
 
     def _validate_wallet_balances(self) -> bool:
         """Validate that wallets have sufficient balances"""
-        if self.stable_wallet.balance <= 0:
+        if self.stable_wallet.balance <= 0 and self.volatile_wallet.balance <= 0:
             logger.error(
-                f"Stable wallet ({self.stable_wallet.symbol}) has zero balance"
-            )
-            return False
-
-        if self.volatile_wallet.balance <= 0:
-            logger.error(
-                f"Volatile wallet ({self.volatile_wallet.symbol}) has zero balance"
+                f"Stable and Volatile wallet ({self.stable_wallet.symbol}) has zero balance"
             )
             return False
 
@@ -358,9 +352,9 @@ class OperationEngine:
 
             signal_result = self._get_trading_signal()
 
-            current_signal = self.operation.signal_result.get("signal")
+            current_signal = self.operation.signal_result.get("signal", "")
             if signal_result["signal"] == current_signal:
-                logger.debug("Signal unchanged, skipping execution")
+                logger.info("Signal unchanged, skipping execution")
                 return
 
             if signal_result["signal"] != "hold":
