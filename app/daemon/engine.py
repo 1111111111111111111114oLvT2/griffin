@@ -34,6 +34,13 @@ class OperationEngine:
     def __init__(self, operation: Operation, interval: int = 300) -> None:
         self.operation = operation
         self.interval = interval
+        self.resend_to = list(
+            str(
+                get_env_var_with_fallback(
+                    secret_name="GRIFFIN_RESEND_TO", default_value=""
+                )
+            ).split(",")
+        )
         self._initialize_operation()
         self._initialize_wallets()
         self._initialize_services()
@@ -56,12 +63,33 @@ class OperationEngine:
             self.cold_wallet = WalletManager(self.operation.cold_wallet).initialize()
         except Exception as e:
             logger.error(f"Failed to initialize wallets: {e}")
+            self._send_error_email(str(e), "Wallet initialization")
             raise
 
     def _initialize_services(self) -> None:
         """Initialize external services"""
         self.simple_swap_client = SimpleSwapClient()
         self.strategy = V1MovingAverageStrategy(ticker=self.volatile_wallet.ticker)
+
+    def _send_error_email(self, error_message: str, context: str = "") -> None:
+        """Send simple error notification email"""
+        try:
+            for recipient in self.resend_to:
+                params: resend.Emails.SendParams = {
+                    "from": "onboarding@resend.dev",
+                    "to": recipient,
+                    "subject": f"🚨 Griffin - ERROR in Operation: {self.operation.name}",
+                    "html": f"""
+                    <h2>ERROR DETECTED</h2>
+                    <p><strong>Operation:</strong> {self.operation.name}</p>
+                    <p><strong>Context:</strong> {context}</p>
+                    <p><strong>Error:</strong> {error_message}</p>
+                    <p><strong>Date/Time:</strong> {time.strftime("%Y-%m-%d %H:%M:%S")}</p>
+                    """,
+                }
+                resend.Emails.send(params)
+        except Exception as e:
+            logger.error(f"Failed to send error email: {e}")
 
     def _get_trading_signal(self) -> SignalResult:
         """Get trading signal from strategy"""
@@ -77,6 +105,7 @@ class OperationEngine:
 
         except Exception as e:
             logger.error(f"Error getting trading signal: {e}")
+            self._send_error_email(str(e), "Trading signal retrieval")
             return self._create_error_signal(str(e))
 
     def _create_error_signal(self, error_msg: str) -> SignalResult:
@@ -111,12 +140,16 @@ class OperationEngine:
                 wallet.refresh()
                 return response.json()
             else:
-                raise Exception(
+                error_msg = (
                     f"Transaction signing failed for {wallet.symbol}: {response.text}"
                 )
+                self._send_error_email(error_msg, "Transaction signing")
+                raise Exception(error_msg)
 
         except requests.RequestException as e:
-            raise Exception(f"Network error during transaction: {e}")
+            error_msg = f"Network error during transaction: {e}"
+            self._send_error_email(error_msg, "Network error in transaction")
+            raise Exception(error_msg)
 
     def _log_exchange_operation(
         self, pair: str, signal_result: SignalResult, public_id: str
@@ -138,15 +171,7 @@ class OperationEngine:
                 },
             )
 
-            resend_to = list(
-                str(
-                    get_env_var_with_fallback(
-                        secret_name="GRIFFIN_RESEND_TO", default_value=""
-                    )
-                ).split(",")
-            )
-
-            for recipient in resend_to:
+            for recipient in self.resend_to:
                 params: resend.Emails.SendParams = {
                     "from": "onboarding@resend.dev",
                     "to": recipient,
@@ -164,6 +189,7 @@ class OperationEngine:
                 _email: resend.Email = resend.Emails.send(params)
         except Exception as e:
             logger.error(f"Failed to create operation log: {e}")
+            self._send_error_email(str(e), "Operation log creation")
 
     def _create_exchange_parameters(
         self, from_wallet: WalletManager, to_wallet: WalletManager, amount: str | int
@@ -319,6 +345,7 @@ class OperationEngine:
 
             except Exception as e:
                 logger.error(f"Error checking exchange status: {e}")
+                self._send_error_email(str(e), "Exchange status verification")
                 return True
 
         return False
@@ -365,6 +392,7 @@ class OperationEngine:
 
         except Exception as e:
             logger.error(f"Error during operation execution: {e}")
+            self._send_error_email(str(e), "Main operation execution")
 
 
 if __name__ == "__main__":
@@ -378,6 +406,21 @@ if __name__ == "__main__":
         sys.exit(1)
     except Exception as e:
         logger.error(f"Error initializing operation: {e}")
+        try:
+            for recipient in str(
+                get_env_var_with_fallback(
+                    secret_name="GRIFFIN_RESEND_TO", default_value=""
+                )
+            ).split(","):
+                params: resend.Emails.SendParams = {
+                    "from": "onboarding@resend.dev",
+                    "to": recipient,
+                    "subject": "🚨 Griffin - INITIALIZATION ERROR",
+                    "html": f"<h2>🚨 DAEMON INITIALIZATION ERROR</h2><p><strong>Error:</strong> {e}</p>",
+                }
+                resend.Emails.send(params)
+        except:
+            pass
         sys.exit(1)
 
     try:
@@ -392,6 +435,10 @@ if __name__ == "__main__":
                     )
             except Exception as e:
                 logger.error(f"Error in execution loop: {e}")
+                try:
+                    engine._send_error_email(str(e), "Execution loop")
+                except:
+                    pass
 
             time.sleep(engine.interval)
 
@@ -399,4 +446,19 @@ if __name__ == "__main__":
         logger.info("Trading daemon stopped by user")
     except Exception as e:
         logger.error(f"Fatal error in daemon: {e}")
+        try:
+            for recipient in str(
+                get_env_var_with_fallback(
+                    secret_name="GRIFFIN_RESEND_TO", default_value=""
+                )
+            ).split(","):
+                params: resend.Emails.SendParams = {
+                    "from": "onboarding@resend.dev",
+                    "to": recipient,
+                    "subject": "🚨 Griffin - FATAL ERROR",
+                    "html": f"<h2>FATAL ERROR in daemon</h2><p><strong>Error:</strong> {e}</p>",
+                }
+                resend.Emails.send(params)
+        except:
+            pass
         sys.exit(1)
