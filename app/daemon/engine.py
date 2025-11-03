@@ -2,6 +2,7 @@ import os
 import sys
 import django
 import time
+import json
 import requests
 from decimal import Decimal, getcontext
 from typing import Optional, Dict, Any
@@ -136,16 +137,14 @@ class OperationEngine:
                     "latest_exchange_public_id": public_id,
                 },
             )
-            resend_to = get_env_var_with_fallback(
-                secret_name="GRIFFIN_RESEND_TO", default_value="[]"
-            )
-            if isinstance(resend_to, str):
-                try:
-                    import json
 
-                    resend_to = json.loads(resend_to)
-                except (json.JSONDecodeError, ValueError):
-                    resend_to = []
+            resend_to = list(
+                str(
+                    get_env_var_with_fallback(
+                        secret_name="GRIFFIN_RESEND_TO", default_value=""
+                    )
+                ).split(",")
+            )
 
             for recipient in resend_to:
                 params: resend.Emails.SendParams = {
