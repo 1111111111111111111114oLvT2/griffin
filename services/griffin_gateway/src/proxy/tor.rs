@@ -190,6 +190,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore] // Ignore by default since it requires a live Tor SOCKS proxy on port 9050
     async fn test_client_creation() {
         let proxy = TorProxy::new(9050, 30, Some("Test-Agent".to_string()));
         let client = proxy.get_client().await;
