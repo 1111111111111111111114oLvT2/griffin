@@ -1,0 +1,15 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<h1>{{ title }}</h1>
+<p>
+  <strong>From:</strong> {{ from_wallet }}
+  ({{ from_wallet.crypto.ticker }}-{{ from_wallet.crypto.network }}) &mdash;
+  balance: {{ from_wallet.current_balance }}
+</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <input type="submit" value="Transfer" class="default">
+</form>
+{% endblock %}

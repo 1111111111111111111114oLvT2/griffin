@@ -97,3 +97,30 @@ class OperationLog(models.Model):
 
     def __str__(self):
         return f"{self.operation} Log"
+
+
+class WalletTransferLog(models.Model):
+    """Audit trail for manual wallet-to-wallet transfers/swaps, independent
+    of any Operation (unlike OperationLog, which requires one)."""
+
+    class Status(models.TextChoices):
+        SUCCESS = "SUCCESS", _("Success")
+        REJECTED = "REJECTED", _("Rejected by automatic guardrail")
+        FAILED = "FAILED", _("Failed")
+
+    from_wallet = models.ForeignKey(
+        Wallet, on_delete=models.CASCADE, related_name="transfers_sent"
+    )
+    to_wallet = models.ForeignKey(
+        Wallet, on_delete=models.CASCADE, related_name="transfers_received"
+    )
+    amount = models.DecimalField(max_digits=20, decimal_places=8)
+    ticker_from = models.CharField(max_length=25)
+    ticker_to = models.CharField(max_length=25)
+    exchange_id = models.CharField(max_length=256, blank=True, null=True)
+    status = models.CharField(max_length=20, choices=Status.choices)
+    message = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.ticker_from}->{self.ticker_to} {self.amount} ({self.status})"

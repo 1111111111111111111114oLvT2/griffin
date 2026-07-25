@@ -6,6 +6,23 @@ resend.api_key = get_env_var_with_fallback(
 )
 
 
+def send_email(subject: str, html: str) -> None:
+    """Send a notification email to every recipient in GRIFFIN_RESEND_TO."""
+    recipients = str(
+        get_env_var_with_fallback(secret_name="GRIFFIN_RESEND_TO", default_value="")
+    ).split(",")
+    for recipient in recipients:
+        if not recipient:
+            continue
+        params: resend.Emails.SendParams = {
+            "from": "onboarding@resend.dev",
+            "to": recipient,
+            "subject": subject,
+            "html": html,
+        }
+        _ = resend.Emails.send(params)
+
+
 if __name__ == "__main__":
     resend_to = get_env_var_with_fallback(
         secret_name="GRIFFIN_RESEND_TO", default_value="[]"
