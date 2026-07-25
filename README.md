@@ -1,3 +1,32 @@
+<div align="center">
+
+# Griffin
+
+[Overview](#overview) • [Install](#installation) • [Configuration](#configuration) • [Running](#running-the-project) • [Contribute](#core-contributors)
+
+![License](https://img.shields.io/github/license/0x2fycy3/griffin?style=flat-square&color=58839b)
+![Last commit](https://img.shields.io/github/last-commit/0x2fycy3/griffin?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-gateway-CE412B?style=flat-square&logo=rust&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-harpie-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Django](https://img.shields.io/badge/Django-5.2-092E20?style=flat-square&logo=django&logoColor=white)
+
+*A privacy-preserving swing trading system that autonomously bridges volatile assets to USDT (Solana) through decentralized infrastructure.*
+
+</div>
+
+---
+
+### Table of Contents
+- [Overview](#overview)
+- [Core Trading Pairs](#core-trading-pairs)
+- [Key Features](#key-features)
+- [Components & Stack](#components--stack)
+- [Configuration](#configuration)
+- [Installation](#installation)
+- [Running the Project](#running-the-project)
+- [Core Contributors](#core-contributors)
+
 ## Overview
 
 Griffin is a sophisticated trading system designed to enable anonymous, cross-chain trading through a secure, proxy-routed architecture. The system combines:
@@ -5,14 +34,6 @@ Griffin is a sophisticated trading system designed to enable anonymous, cross-ch
 - **Multi-chain liquidity aggregation** via SimpleSwap API
 - **Privacy-preserving execution** through Mullvad/Tor networks
 - **Institutional-grade asset management** using OKX's Web3 SDK
-
-<p align="center">
-  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Python-logo-notext.svg/1869px-Python-logo-notext.svg.png" height="80" alt="Python">
-  <img src="https://github.com/user-attachments/assets/b71f1cd5-c9a7-4785-b7b5-435b920c46c0" height="80" alt="Ferris the Crab">
-  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Typescript_logo_2020.svg/1200px-Typescript_logo_2020.svg.png" height="80" alt="TypeScript">
-  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Tor-logo-2011-flat.svg/1200px-Tor-logo-2011-flat.svg.png" height="80" alt="Tor">
-  <img src="https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fmullvad.net%2Fpress%2FMullvadVPN_logo_Round_RGB_Color_positive.png&f=1&nofb=1&ipt=8eec67127fd9830111ff608bb3d923db7699dd468da174f3844eebb3f5e29b78" height="100" alt="Mullvad">
-</p>
 
 ## Core Trading Pairs
 
@@ -132,25 +153,14 @@ chmod +x stop_griffin.sh
 
 The stop script will gracefully terminate all running Griffin services, including those running on specific ports and background processes. It will also attempt to close any terminal windows opened by the start script if you have wmctrl or xdotool installed (`sudo apt install wmctrl` or `sudo apt install xdotool`).
 
-## Development Team / Core Contributors
+## Core Contributors
 
-- [**@0x2fycy3**](https://github.com/0x2fycy3)  
-  - **Lead Architecture & Strategy**  
-  - Market analysis algorithms  
-  - SimpleSwap API integration  
-  - Anonymity layer & proxy implementation
-
-- [**@ry-diffusion**](https://github.com/ry-diffusion)  
-  - **System Architecture & Review**  
-  - Core infrastructure design  
-  - Anonymity layer & proxy implementation
-
-- [**@ggsantoss**](https://github.com/ggsantoss)  
-  - OKX Web3 Wallet SDK integration  
-  - Multi-chain wallet security  
-
-- [**@Levi-de-Souza-Cavalcanti-Dev**](https://github.com/Levi-de-Souza-Cavalcanti-Dev)  
-  - Market Analysis Strategy Developer  
+| Contributor | Contribution |
+|---|---|
+| [@0x2fycy3](https://github.com/0x2fycy3) | Lead Architecture & Strategy — market analysis algorithms, SimpleSwap API integration, anonymity layer & proxy implementation |
+| [@ry-diffusion](https://github.com/ry-diffusion) | System Architecture & Review — core infrastructure design, anonymity layer & proxy implementation |
+| [@ggsantoss](https://github.com/ggsantoss) | OKX Web3 Wallet SDK integration, multi-chain wallet security |
+| [@Levi-de-Souza-Cavalcanti-Dev](https://github.com/Levi-de-Souza-Cavalcanti-Dev) | Market Analysis Strategy Developer |
 
 ---
 
