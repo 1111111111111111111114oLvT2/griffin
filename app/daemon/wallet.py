@@ -1,11 +1,11 @@
+import json
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Dict, Optional
-import json
+
 import requests
 
-from griffin.settings import GRIFFIN_HARPIE_API_URL
 from griffin.logger import setup_logger
+from griffin.settings import GRIFFIN_HARPIE_API_URL
 from operation.models import Wallet as WalletModel
 from utils.env_var_fallback import get_env_var_with_fallback
 
@@ -18,7 +18,7 @@ class WalletInfo:
 
     symbol: str
     balance: Decimal
-    credentials: Dict
+    credentials: dict[str, str | int | None]
     model: WalletModel
 
     @property
@@ -35,8 +35,8 @@ class WalletManager:
 
     def __init__(self, wallet_model: WalletModel) -> None:
         self.wallet_model = wallet_model
-        self._wallet_info: Optional[WalletInfo] = None
-        self._credentials_cache: Optional[Dict] = None
+        self._wallet_info: dict[str, str | int | None] | None = None
+        self._credentials_cache: dict[str, str | int | None] | None = None
 
     def initialize(self) -> "WalletManager":
         """Initialize wallet information"""
@@ -52,7 +52,7 @@ class WalletManager:
         )
         return self
 
-    def _get_credentials(self) -> Dict:
+    def _get_credentials(self) -> dict[str, str | int | None]:
         """Get wallet credentials (cached)"""
         if self._credentials_cache is None:
             try:
@@ -102,7 +102,7 @@ class WalletManager:
         return Decimal(str(self.wallet_model.current_balance or 0))
 
     def _extract_balance_from_response(
-        self, balance_data: dict, ticker: str
+        self, balance_data: dict[str, str | int | None], ticker: str
     ) -> Decimal:
         """Extract balance from API response"""
         if "balances" in balance_data and ticker in balance_data["balances"]:
@@ -125,7 +125,7 @@ class WalletManager:
 
     def refresh(self) -> "WalletManager":
         """Refresh wallet information including balance"""
-        self.update_balance()
+        _ = self.update_balance()
         return self
 
     # Properties - delegating to WalletInfo or WalletModel
@@ -153,7 +153,7 @@ class WalletManager:
         self.wallet_model.save()
 
     @property
-    def credentials(self) -> Dict:
+    def credentials(self) -> dict[str, str | int | None]:
         """Wallet credentials"""
         return self.info.credentials
 
@@ -171,3 +171,38 @@ class WalletManager:
     def ticker(self) -> str:
         """Wallet ticker"""
         return self.info.ticker
+
+
+def sign_and_send(wallet: WalletManager, to_address: str, amount: str | int) -> dict:
+    """Sign and broadcast a send from `wallet` to `to_address` via Harpie.
+
+    Shared by the trading engine and the manual transfer service so there is
+    one implementation of "move funds out of a wallet" instead of a copy per
+    caller (that duplication is exactly how the position-tracking bug once
+    diverged between engine.py and backtest.py).
+    """
+    response = requests.post(
+        url=f"{GRIFFIN_HARPIE_API_URL}/{wallet.ticker}/send",
+        params={"privKey": wallet.credentials["privateKey"]},
+        json={"toAddress": to_address, "amount": amount},
+        timeout=70,
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def build_exchange_parameters(
+    from_wallet: WalletManager, to_wallet: WalletManager, amount: str | int
+) -> dict[str, str | int]:
+    """Build SimpleSwapClient.create_new_exchange kwargs for a from->to move."""
+    return {
+        "ticker_from": from_wallet.ticker,
+        "network_from": from_wallet.network,
+        "ticker_to": to_wallet.ticker,
+        "network_to": to_wallet.network,
+        "amount": amount,
+        "address_to": to_wallet.credentials["address"],
+        "extra_id_to": to_wallet.credentials["address"],
+        "user_refund_address": from_wallet.credentials["address"],
+        "user_refund_extra_id": from_wallet.credentials["address"],
+    }

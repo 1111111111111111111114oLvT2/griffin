@@ -1,18 +1,18 @@
 # -*- coding: utf-8 -*-
 
 """
-Logger utility for Griffin TUI application.
+Logger utility for Griffin application.
 
 This module provides logging configuration and functions for the application.
 """
 
+import logging
 import os
 import sys
 import time
-import logging
-from pathlib import Path
-from logging.handlers import RotatingFileHandler
 from datetime import datetime
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
 from typing import Any, Callable, Final, override
 
 # ANSI escape sequences for colors
@@ -44,11 +44,11 @@ END = "\033[0m"
 # Get environment directly from environment variables to avoid circular import
 ENVIRONMENT = os.environ.get("GRIFFIN_ENVIRONMENT", "production")
 
-LOG_DIR = Path(__file__).parent.parent / "logs"  # pyright: ignore[reportConstantRedefinition]
+LOG_DIR = Path(__file__).parent.parent / "logs"
 os.makedirs(LOG_DIR, exist_ok=True)
 
 if ENVIRONMENT == "production":
-    LOG_FILE = LOG_DIR / "app.log"  # pyright: ignore[reportConstantRedefinition]
+    LOG_FILE = LOG_DIR / "app.log"
 else:
     LOG_FILE = LOG_DIR / f"griffin_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"  # pyright: ignore[reportConstantRedefinition]
 
@@ -117,7 +117,7 @@ def log_execution_time[R](func: Callable[..., R]) -> Callable[..., R]:
     """Decorator to log function execution time."""
     logger = setup_logger(f"{func.__module__}.timing")
 
-    def wrapper(*args: Any, **kwargs: Any):  # pyright: ignore[reportExplicitAny, reportAny]
+    def wrapper(*args: Any, **kwargs: Any):  # pyright: ignore[reportExplicitAny]
         start_time = time.time()
         result = func(*args, **kwargs)
         end_time = time.time()

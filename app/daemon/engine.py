@@ -1,23 +1,25 @@
+# ruff: noqa: E402
 import os
 import sys
-import django
 import time
-import json
-import requests
 from decimal import Decimal, getcontext
-from typing import Optional, Dict, Any
+from typing import Any
+
+import django
+import requests
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "griffin.settings")
+_ = os.environ.setdefault("DJANGO_SETTINGS_MODULE", "griffin.settings")
 django.setup()
 
+
 from griffin.logger import setup_logger
-from griffin.settings import GRIFFIN_HARPIE_API_URL
-from utils.env_var_fallback import get_env_var_with_fallback
 from operation.models import Operation, OperationLog
 from services import SimpleSwapClient, resend
-from services.seyeon import SignalResult, V1MovingAverageStrategy
-from .wallet import WalletManager
+from services.seyeon import SignalResult, V1MovingAverageStrategy, open_position
+from utils.env_var_fallback import get_env_var_with_fallback
+
+from .wallet import WalletManager, build_exchange_parameters, sign_and_send
 
 getcontext().prec = 28
 
@@ -27,7 +29,6 @@ logger = setup_logger(__name__)
 class OperationEngine:
     """Trading operation engine with clean separation of concerns"""
 
-    HARPIE_API_URL = GRIFFIN_HARPIE_API_URL
     PROFIT_MULTIPLIER = 3  # Take profit when balance >= base_balance * 3
     NETWORK_FEE = Decimal("0.005")  # Network fee buffer
 
@@ -63,7 +64,7 @@ class OperationEngine:
             self.cold_wallet = WalletManager(self.operation.cold_wallet).initialize()
         except Exception as e:
             logger.error(f"Failed to initialize wallets: {e}")
-            self._send_error_email(str(e), "Wallet initialization")
+            self.send_error_email(str(e), "Wallet initialization")
             raise
 
     def _initialize_services(self) -> None:
@@ -71,7 +72,7 @@ class OperationEngine:
         self.simple_swap_client = SimpleSwapClient()
         self.strategy = V1MovingAverageStrategy(ticker=self.volatile_wallet.ticker)
 
-    def _send_error_email(self, error_message: str, context: str = "") -> None:
+    def send_error_email(self, error_message: str, context: str = "") -> None:
         """Send simple error notification email"""
         try:
             for recipient in self.resend_to:
@@ -87,7 +88,7 @@ class OperationEngine:
                     <p><strong>Date/Time:</strong> {time.strftime("%Y-%m-%d %H:%M:%S")}</p>
                     """,
                 }
-                resend.Emails.send(params)
+                _ = resend.Emails.send(params)
         except Exception as e:
             logger.error(f"Failed to send error email: {e}")
 
@@ -98,15 +99,34 @@ class OperationEngine:
             signal_data = self.strategy.signal(position=position)
 
             logger.info(
-                f"Trading signal: {signal_data.get('signal', 'hold')} - "
-                f"{signal_data.get('reason', 'No reason')}"
+                f"Trading signal: {signal_data.get('signal', 'hold')} - {signal_data.get('reason', 'No reason')}"
             )
             return signal_data
 
         except Exception as e:
             logger.error(f"Error getting trading signal: {e}")
-            self._send_error_email(str(e), "Trading signal retrieval")
+            self.send_error_email(str(e), "Trading signal retrieval")
             return self._create_error_signal(str(e))
+
+    def _persist_signal_result(self, signal_result: SignalResult) -> None:
+        """Persist the latest signal result, including position state mutated
+        in place by the strategy (e.g. trailing-stop peak price tracking)"""
+        self.operation.signal_result = signal_result
+        self.operation.save()
+
+    def _record_position_open(self, buy_price: float) -> None:
+        """Record a newly opened position so the strategy can track it
+        (stop-loss/trailing-stop) on subsequent cycles"""
+        position = open_position(
+            qty=float(self.volatile_wallet.balance), buy_price=buy_price
+        )
+        self.operation.signal_result["position"] = position
+        self.operation.save()
+
+    def _record_position_close(self) -> None:
+        """Clear the position after it has been sold"""
+        self.operation.signal_result["position"] = None
+        self.operation.save()
 
     def _create_error_signal(self, error_msg: str) -> SignalResult:
         """Create error signal result"""
@@ -123,33 +143,22 @@ class OperationEngine:
 
     def _sign_transaction(
         self, wallet: WalletManager, to_address: str, amount: str | int
-    ) -> dict:
+    ) -> dict[str, str] | None:
         """Send transaction via Harpie API"""
-        payload = {"toAddress": to_address, "amount": amount}
-
         try:
-            response = requests.post(
-                url=f"{self.HARPIE_API_URL}/{wallet.ticker}/send",
-                params={"privKey": wallet.credentials["privateKey"]},
-                json=payload,
-                timeout=70,
-            )
-
-            if response.ok:
-                logger.info(f"Transaction successfully signed for {wallet.symbol}")
-                wallet.refresh()
-                return response.json()
-            else:
-                error_msg = (
-                    f"Transaction signing failed for {wallet.symbol}: {response.text}"
-                )
-                self._send_error_email(error_msg, "Transaction signing")
-                raise Exception(error_msg)
-
+            result = sign_and_send(wallet, to_address, amount)
+            logger.info(f"Transaction successfully signed for {wallet.symbol}")
+            _ = wallet.refresh()
+            return result
+        except requests.HTTPError as e:
+            body = e.response.text if e.response is not None else str(e)
+            error_msg = f"Transaction signing failed for {wallet.symbol}: {body}"
+            self.send_error_email(error_msg, "Transaction signing")
+            raise Exception(error_msg) from e
         except requests.RequestException as e:
             error_msg = f"Network error during transaction: {e}"
-            self._send_error_email(error_msg, "Network error in transaction")
-            raise Exception(error_msg)
+            self.send_error_email(error_msg, "Network error in transaction")
+            raise Exception(error_msg) from e
 
     def _log_exchange_operation(
         self, pair: str, signal_result: SignalResult, public_id: str
@@ -162,7 +171,7 @@ class OperationEngine:
         self.operation.save()
 
         try:
-            OperationLog.objects.create(
+            _ = OperationLog.objects.create(
                 operation=self.operation,
                 message={
                     "signal_result": signal_result,
@@ -186,34 +195,24 @@ class OperationEngine:
                     </ul>
                     """,
                 }
-                _email: resend.Email = resend.Emails.send(params)
+                _email = resend.Emails.send(params)
         except Exception as e:
             logger.error(f"Failed to create operation log: {e}")
-            self._send_error_email(str(e), "Operation log creation")
+            self.send_error_email(str(e), "Operation log creation")
 
     def _create_exchange_parameters(
         self, from_wallet: WalletManager, to_wallet: WalletManager, amount: str | int
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Create standardized exchange parameters"""
-        return {
-            "ticker_from": from_wallet.ticker,
-            "network_from": from_wallet.network,
-            "ticker_to": to_wallet.ticker,
-            "network_to": to_wallet.network,
-            "amount": amount,
-            "address_to": to_wallet.credentials["address"],
-            "extra_id_to": to_wallet.credentials["address"],
-            "user_refund_address": from_wallet.credentials["address"],
-            "user_refund_extra_id": from_wallet.credentials["address"],
-        }
+        return build_exchange_parameters(from_wallet, to_wallet, amount)
 
-    def _execute_buy_signal(self, signal_result: SignalResult) -> Optional[dict]:
+    def _execute_buy_signal(self, signal_result: SignalResult) -> dict | None:
         """Execute buy signal"""
-        amount = int(self.stable_wallet.balance)
-        if amount <= 0:
+        if self.stable_wallet.balance <= 0:
             logger.warning("Insufficient stable wallet balance for buy")
             return None
 
+        amount = str(self.stable_wallet.balance)
         parameters = self._create_exchange_parameters(
             self.stable_wallet, self.volatile_wallet, amount
         )
@@ -222,14 +221,16 @@ class OperationEngine:
 
         if exchange:
             logger.info("Buy exchange created successfully")
-            self._sign_transaction(self.stable_wallet, exchange["addressFrom"], amount)
+            _ = self._sign_transaction(
+                self.stable_wallet, exchange["addressFrom"], amount
+            )
             pair = f"{self.stable_wallet.symbol}/{self.volatile_wallet.symbol}"
             self._log_exchange_operation(pair, signal_result, exchange["id"])
             return exchange
 
         return None
 
-    def _execute_sell_signal(self, signal_result: SignalResult) -> Optional[dict]:
+    def _execute_sell_signal(self, signal_result: SignalResult) -> dict | None:
         """Execute sell signal"""
         available_balance = self.volatile_wallet.balance - self.NETWORK_FEE
 
@@ -246,7 +247,7 @@ class OperationEngine:
 
         if exchange:
             logger.info("Sell exchange created successfully")
-            self._sign_transaction(
+            _ = self._sign_transaction(
                 self.volatile_wallet, exchange["addressFrom"], amount
             )
             pair = f"{self.volatile_wallet.symbol}/{self.stable_wallet.symbol}"
@@ -255,7 +256,7 @@ class OperationEngine:
 
         return None
 
-    def _execute_trading_signal(self, signal_result: SignalResult) -> Optional[dict]:
+    def _execute_trading_signal(self, signal_result: SignalResult) -> dict | None:
         """Execute trading signal based on type"""
         if signal_result["signal"] == "buy":
             return self._execute_buy_signal(signal_result)
@@ -272,7 +273,7 @@ class OperationEngine:
             >= self.stable_wallet.base_balance * self.PROFIT_MULTIPLIER
         )
 
-    def _execute_take_profit(self) -> Optional[dict]:
+    def _execute_take_profit(self) -> dict[str, str | int] | None:
         """Execute profit taking operation"""
         if not self._should_take_profit():
             return None
@@ -289,7 +290,7 @@ class OperationEngine:
         if exchange:
             logger.info("Profit-taking exchange created successfully")
 
-            self._sign_transaction(
+            _ = self._sign_transaction(
                 self.stable_wallet, exchange["addressFrom"], profit_amount
             )
 
@@ -307,8 +308,8 @@ class OperationEngine:
             pair = f"{self.stable_wallet.symbol}/{self.cold_wallet.symbol}"
             self._log_exchange_operation(pair, profit_signal, exchange["id"])
 
-            self.stable_wallet.refresh()
-            self.volatile_wallet.refresh()
+            _ = self.stable_wallet.refresh()
+            _ = self.volatile_wallet.refresh()
 
             self.stable_wallet.base_balance = self.stable_wallet.balance
 
@@ -340,12 +341,12 @@ class OperationEngine:
                         f"Exchange {self.operation.latest_exchange_public_id} completed"
                     )
 
-                    self.stable_wallet.refresh()
-                    self.volatile_wallet.refresh()
+                    _ = self.stable_wallet.refresh()
+                    _ = self.volatile_wallet.refresh()
 
             except Exception as e:
                 logger.error(f"Error checking exchange status: {e}")
-                self._send_error_email(str(e), "Exchange status verification")
+                self.send_error_email(str(e), "Exchange status verification")
                 return True
 
         return False
@@ -360,14 +361,29 @@ class OperationEngine:
 
         return True
 
+    def _validate_position_consistency(self) -> None:
+        """Alert if the volatile wallet holds a balance with no tracked
+        position. This exact drift (a real holding with no Position record)
+        let a position run with zero stop-loss/trailing-stop protection for
+        months in production, so it is checked every cycle."""
+        if self.volatile_wallet.balance > 0 and not self.operation.signal_result.get(
+            "position"
+        ):
+            msg = (
+                f"Volatile wallet ({self.volatile_wallet.symbol}) holds "
+                f"{self.volatile_wallet.balance} with no tracked position - "
+                "stop-loss/trailing-stop cannot be enforced until this is seeded."
+            )
+            logger.error(msg)
+            self.send_error_email(msg, "Position consistency check")
+
     def execute(self) -> None:
         """Main execution loop for the trading operation"""
         logger.info(f"Executing operation: {self.operation.name}")
 
         try:
             logger.info(
-                f"Balances - Stable ({self.stable_wallet.symbol}): {self.stable_wallet.balance}, "
-                f"Volatile ({self.volatile_wallet.symbol}): {self.volatile_wallet.balance}"
+                f"Balances - Stable ({self.stable_wallet.symbol}): {self.stable_wallet.balance}, Volatile ({self.volatile_wallet.symbol}): {self.volatile_wallet.balance}"
             )
 
             if self._check_pending_exchange():
@@ -376,89 +392,31 @@ class OperationEngine:
             if not self._validate_wallet_balances():
                 return
 
+            self._validate_position_consistency()
+
             signal_result = self._get_trading_signal()
 
             current_signal = self.operation.signal_result.get("signal", "")
-            if signal_result["signal"] == current_signal:
-                logger.info("Signal unchanged, skipping execution")
-                return
+            signal_changed = signal_result["signal"] != current_signal
+            self._persist_signal_result(signal_result)
 
-            if signal_result["signal"] != "hold":
+            if not signal_changed:
+                logger.info("Signal unchanged, skipping trade execution")
+            elif signal_result["signal"] != "hold":
                 if self._execute_trading_signal(signal_result):
-                    self.stable_wallet.refresh()
-                    self.volatile_wallet.refresh()
+                    _ = self.stable_wallet.refresh()
+                    _ = self.volatile_wallet.refresh()
 
-            self._execute_take_profit()
+                    if signal_result["signal"] == "buy":
+                        self._record_position_open(signal_result["current_price"])
+                    elif signal_result["signal"] == "sell":
+                        self._record_position_close()
+
+            # Take-profit must be evaluated every cycle, independent of
+            # whether the trading signal changed, otherwise it never fires
+            # once a signal (e.g. "buy"/"sell") persists across cycles.
+            _ = self._execute_take_profit()
 
         except Exception as e:
             logger.error(f"Error during operation execution: {e}")
-            self._send_error_email(str(e), "Main operation execution")
-
-
-if __name__ == "__main__":
-    logger.info("Trading daemon started")
-
-    try:
-        operation = Operation.objects.get(name="genesis")
-        engine = OperationEngine(operation)
-    except Operation.DoesNotExist:
-        logger.error("Operation 'genesis' not found")
-        sys.exit(1)
-    except Exception as e:
-        logger.error(f"Error initializing operation: {e}")
-        try:
-            for recipient in str(
-                get_env_var_with_fallback(
-                    secret_name="GRIFFIN_RESEND_TO", default_value=""
-                )
-            ).split(","):
-                params: resend.Emails.SendParams = {
-                    "from": "onboarding@resend.dev",
-                    "to": recipient,
-                    "subject": "🚨 Griffin - INITIALIZATION ERROR",
-                    "html": f"<h2>🚨 DAEMON INITIALIZATION ERROR</h2><p><strong>Error:</strong> {e}</p>",
-                }
-                resend.Emails.send(params)
-        except:
-            pass
-        sys.exit(1)
-
-    try:
-        while True:
-            try:
-                engine.operation.refresh_from_db()
-                if engine.operation.is_active:
-                    engine.execute()
-                else:
-                    logger.info(
-                        f"Operation '{engine.operation.name}' is inactive, skipping execution"
-                    )
-            except Exception as e:
-                logger.error(f"Error in execution loop: {e}")
-                try:
-                    engine._send_error_email(str(e), "Execution loop")
-                except:
-                    pass
-
-            time.sleep(engine.interval)
-
-    except KeyboardInterrupt:
-        logger.info("Trading daemon stopped by user")
-    except Exception as e:
-        logger.error(f"Fatal error in daemon: {e}")
-        try:
-            for recipient in str(
-                get_env_var_with_fallback(
-                    secret_name="GRIFFIN_RESEND_TO", default_value=""
-                )
-            ).split(","):
-                params: resend.Emails.SendParams = {
-                    "from": "onboarding@resend.dev",
-                    "to": recipient,
-                    "subject": "🚨 Griffin - FATAL ERROR",
-                    "html": f"<h2>FATAL ERROR in daemon</h2><p><strong>Error:</strong> {e}</p>",
-                }
-                resend.Emails.send(params)
-        except:
-            pass
-        sys.exit(1)
+            _ = self.send_error_email(str(e), "Main operation execution")

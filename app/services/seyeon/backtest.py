@@ -11,7 +11,12 @@ import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 
 from griffin.logger import setup_logger
-from services.seyeon.strategies import Position, SignalResult, V1MovingAverageStrategy
+from services.seyeon.strategies import (
+    Position,
+    SignalResult,
+    V1MovingAverageStrategy,
+    open_position,
+)
 from services.cryptocompare_client import CryptocompareClient
 
 logger = setup_logger(__name__)
@@ -50,6 +55,15 @@ class SeyeonBacktest:
         )
 
     def backtest(self) -> None:
+        """Run the simulation and report results (prints + saves a plot)."""
+        self.run()
+        self.print_summary()
+        self.plot_results()
+
+    def run(self) -> None:
+        """Run the day-by-day simulation only, with no I/O side effects.
+        Separated from backtest() so the simulation itself is testable
+        without writing plot files to disk."""
         if self.histo_data is None:
             raise ValueError("Historical data is required for backtesting.")
 
@@ -112,12 +126,9 @@ class SeyeonBacktest:
 
             if signal == "buy" and not self.position:
                 qty = self.capital / current_price
-                self.position = {
-                    "qty": qty,
-                    "buy_price": current_price,
-                    "buy_date": date.isoformat(),
-                    "peak_price": current_price,
-                }
+                self.position = open_position(
+                    qty=qty, buy_price=current_price, buy_date=date.isoformat()
+                )
                 self.capital = 0
                 self.trades_history.append(
                     ("BUY", date, current_price, qty, 0.0, 0, reason)
@@ -163,9 +174,6 @@ class SeyeonBacktest:
                 f"{date.date()} | {current_price:<10.6f} | {signal_display:<12} | "
                 f"${self.capital:<9.2f} | {position_str:<15} | ${portfolio_value:<14.2f}"
             )
-
-        self.print_summary()
-        self.plot_results()
 
     def plot_results(self):
         df_plot = self.df_last.copy()
