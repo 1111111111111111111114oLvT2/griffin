@@ -18,6 +18,22 @@ class Position(TypedDict):
     peak_price: float
 
 
+def open_position(qty: float, buy_price: float, buy_date: str | None = None) -> Position:
+    """Build a Position for a freshly opened trade.
+
+    Single source of truth for position construction, used by both the
+    live engine and the backtest so their position lifecycle can't drift
+    apart again (they previously did: the backtest built positions, the
+    live engine never did, so live stop-loss/trailing-stop never ran).
+    """
+    return {
+        "qty": qty,
+        "buy_price": buy_price,
+        "buy_date": buy_date or datetime.now().isoformat(),
+        "peak_price": buy_price,
+    }
+
+
 class TradeRecord(TypedDict):
     """Type definition for trade history record."""
 
