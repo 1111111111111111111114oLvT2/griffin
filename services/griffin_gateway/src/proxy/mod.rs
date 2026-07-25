@@ -33,7 +33,7 @@ pub trait ProxyClient: Send + Sync {
         let response = self
             .make_request(
                 reqwest::Method::GET,
-                "https://api.iplocation.net/?cmd=get-ip",
+                "https://am.i.mullvad.net/json",
                 None,
                 None,
             )
