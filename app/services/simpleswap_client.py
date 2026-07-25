@@ -2,8 +2,10 @@
 # TODO(ry-diffusion): correct type this
 
 import requests
+
 from griffin.logger import setup_logger
 from utils.env_var_fallback import get_env_var_with_fallback
+
 from .ipify_client import PublicIPFetcher
 
 logger = setup_logger(__name__)
@@ -46,7 +48,9 @@ class SimpleSwapClient:
             logger.error(f"Error fetching currencies: {str(e)}")
             raise
 
-    def get_currency_info(self, ticker: str, network: str) -> dict:
+    def get_currency_info(
+        self, ticker: str, network: str
+    ) -> dict[str, str | int | None]:
         """
         Get currency info
 
@@ -66,13 +70,15 @@ class SimpleSwapClient:
             )
             raise
 
-    def get_all_exchange_pairs(self, fixed: bool = False) -> dict:
+    def get_all_exchange_pairs(
+        self, fixed: bool = False
+    ) -> dict[str, str | int | None]:
         """
         Get all exchange pairs
 
         Returns list with all active exchange pairs
         """
-        _parameters: dict = {"fixed": str(fixed).lower()}
+        _parameters: dict[str, str | int | None] = {"fixed": str(fixed).lower()}
 
         try:
             res = requests.get(
@@ -87,7 +93,9 @@ class SimpleSwapClient:
             logger.error(f"Error fetching exchange pairs: {str(e)}")
             raise
 
-    def get_exchange_pairs_from_currency(self, ticker: str, network: str) -> dict:
+    def get_exchange_pairs_from_currency(
+        self, ticker: str, network: str
+    ) -> dict[str, str | int | None]:
         """
         Get exchange pairs from currency
 
@@ -122,11 +130,11 @@ class SimpleSwapClient:
         reverse: bool = False,
         rate_id: str | None = None,
         custom_fee: str | None = None,
-    ) -> dict | None:
+    ) -> dict[str, str | int] | None:
         """
         Create a new exchange and returns its details
         """
-        _payload: dict = {
+        _payload: dict[str, str | int | None] = {
             "fixed": fixed,
             "tickerFrom": ticker_from,
             "tickerTo": ticker_to,
@@ -172,7 +180,7 @@ class SimpleSwapClient:
             logger.error(f"Error creating exchange: {str(e)}")
             raise
 
-    def get_exchange_by_id(self, exchange_id: str | None) -> dict:
+    def get_exchange_by_id(self, exchange_id: str | None) -> dict[str, str | None]:
         """
         Get exchange by ID
 
@@ -204,13 +212,13 @@ class SimpleSwapClient:
         network_from: str,
         network_to: str,
         fixed: bool = False,
-    ) -> dict:
+    ) -> dict[str, str | int | None]:
         """
         Get minimal exchange amount
 
         Return minimal and maximal (if exists) amount for exchange between selected currencies
         """
-        _parameters: dict = {
+        _parameters: dict[str, str | int | None] = {
             "fixed": str(fixed).lower(),
             "tickerFrom": ticker_from,
             "tickerTo": ticker_to,
@@ -241,13 +249,13 @@ class SimpleSwapClient:
         fixed: bool = False,
         reverse: bool = False,
         rate_id: str | None = None,
-    ) -> dict:
+    ) -> dict[str, str | int | None]:
         """
         Get estimated exchange amount
 
         Return estimated exchange amount
         """
-        _parameters: dict = {
+        _parameters: dict[str, str | int | None] = {
             "fixed": str(fixed).lower(),
             "reverse": str(reverse).lower(),
             "tickerFrom": ticker_from,
@@ -273,13 +281,15 @@ class SimpleSwapClient:
             logger.error(f"Error fetching exchange estimate: {str(e)}")
             raise
 
-    def get_all_exchanges(self, limit: int = 100, offset: int = 0) -> dict:
+    def get_all_exchanges(
+        self, limit: int = 100, offset: int = 0
+    ) -> dict[str, str | int | None]:
         """
         Get all exchanges
 
         Return a list of all exchanges associated with the API key
         """
-        _parameters: dict = {"limit": limit, "offset": offset}
+        _parameters: dict[str, str | int | None] = {"limit": limit, "offset": offset}
 
         try:
             res = requests.get(
@@ -294,7 +304,7 @@ class SimpleSwapClient:
             logger.error(f"Error fetching all exchanges: {str(e)}")
             raise
 
-    def get_exchange_by_address(self, address: str) -> dict:
+    def get_exchange_by_address(self, address: str) -> dict[str, str | int | None]:
         """
         Get exchange by address
 
@@ -314,7 +324,7 @@ class SimpleSwapClient:
 
     def get_exchange_by_address_and_currency(
         self, address: str, ticker: str, network: str
-    ) -> dict:
+    ) -> dict[str, str | int | None]:
         """
         Get exchange by address and currency
 
@@ -334,7 +344,7 @@ class SimpleSwapClient:
             )
             raise
 
-    def get_rate_by_id(self, rate_id: str) -> dict:
+    def get_rate_by_id(self, rate_id: str) -> dict[str, str | int | None]:
         """
         Get rate by ID
 
@@ -352,13 +362,13 @@ class SimpleSwapClient:
             logger.error(f"Error fetching rate by ID {rate_id}: {str(e)}")
             raise
 
-    def get_full_market_info(self, fixed: bool = False) -> dict:
+    def get_full_market_info(self, fixed: bool = False) -> dict[str, str | int | None]:
         """
         Get full market info
 
         Return info about all supported markets
         """
-        _parameters: dict = {"fixed": str(fixed).lower()}
+        _parameters: dict[str, str | int | None] = {"fixed": str(fixed).lower()}
 
         try:
             res = requests.get(

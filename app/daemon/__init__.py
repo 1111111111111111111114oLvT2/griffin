@@ -1,25 +1,30 @@
 #!/usr/bin/env python3
 
-import os, sys, django, time, argparse
+import argparse
+import os
+import sys
+import time
+
+import django
 from django.core.exceptions import ObjectDoesNotExist
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "griffin.settings")
+_ = os.environ.setdefault("DJANGO_SETTINGS_MODULE", "griffin.settings")
 django.setup()
 
-from griffin.logger import setup_logger
-from operation.models import Operation
-from daemon.engine import OperationEngine
+from daemon.engine import OperationEngine  # noqa: E402
+from griffin.logger import setup_logger  # noqa: E402
+from operation.models import Operation  # noqa: E402
 
 logger = setup_logger(__name__)
 
 
 def main():
     parser = argparse.ArgumentParser(description="Griffin Daemon - Run operations")
-    parser.add_argument(
+    _ = parser.add_argument(
         "operation", type=str, nargs="?", help="Name of the operation to run (optional)"
     )
-    parser.add_argument(
+    _ = parser.add_argument(
         "--interval",
         "-i",
         type=int,
@@ -70,7 +75,7 @@ def main():
                 )
 
         logger.info(f"Daemon will check for operations every {args.interval} seconds")
-        logger.info(f"Press Ctrl+C to stop the daemon")
+        logger.info("Press Ctrl+C to stop the daemon")
 
         try:
             iteration = 0
