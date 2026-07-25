@@ -140,7 +140,7 @@ export class UniversalGatewayManager {
   }> {
     try {
       const result = await this.makeDirectGatewayRequest(
-        'https://api.iplocation.net/?cmd=get-ip',
+        'https://am.i.mullvad.net/json',
         'GET',
       );
 
